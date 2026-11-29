@@ -1,0 +1,99 @@
+
+// use prisma-8
+// NEXFIC IoT Platform - Database Contract
+
+model Users {
+  id                                     Uuid                                  @id(map: "users_pkey") @default(sql`gen_random_uuid()`)
+  name                                   String(storage: varchar, length: 100)
+  email                                  String(storage: varchar, length: 255) @unique(map: "users_email_key")
+  passwordHash                           String                                @map("password_hash")
+  role                                   String(storage: varchar, length: 20)  @default("user")
+  createdAt                              DateTime(precision: 6)                @default(now()) @map("created_at")
+
+  permissionAuditLogs                    PermissionAuditLogs[]                 @relation(name: "permission_audit_logs_actor_user_id_fkey")
+  permissionAuditLogsPermissionAuditLogs PermissionAuditLogs[]                 @relation(name: "permission_audit_logs_target_user_id_fkey")
+  userPermissions                        UserPermissions[]                     @relation(name: "user_permissions_granted_by_fkey")
+  userPermissionsUserPermissions         UserPermissions[]                     @relation(name: "user_permissions_user_id_fkey")
+
+  devices                                Devices[]
+  activityLogs                           UserActivityLogs[]
+
+  @@map("users")
+}
+
+model PermissionAuditLogs {
+  id             Uuid                                  @id(map: "permission_audit_logs_pkey") @default(sql`gen_random_uuid()`)
+  action         String(storage: varchar, length: 20)
+  actorUserId    Uuid?                                 @map("actor_user_id")
+  createdAt      DateTime(precision: 6)                @default(now()) @map("created_at")
+  permissionCode String(storage: varchar, length: 100) @map("permission_code")
+  targetUserId   Uuid?                                 @map("target_user_id")
+
+  actorUser      Users?                                @relation(name: "permission_audit_logs_actor_user_id_fkey", fields: [actorUserId], references: [id], onDelete: SetNull, map: "permission_audit_logs_actor_user_id_fkey")
+  targetUser     Users?                                @relation(name: "permission_audit_logs_target_user_id_fkey", fields: [targetUserId], references: [id], onDelete: SetNull, map: "permission_audit_logs_target_user_id_fkey")
+
+  @@index([actorUserId], name: "permission_audit_logs_actor_user_id_idx")
+  @@index([targetUserId], name: "permission_audit_logs_target_user_id_idx")
+  @@map("permission_audit_logs")
+}
+
+model Permissions {
+  id              Uuid                                  @id(map: "permissions_pkey") @default(sql`gen_random_uuid()`)
+  code            String(storage: varchar, length: 100) @unique(map: "permissions_code_key")
+  createdAt       DateTime(precision: 6)                @default(now()) @map("created_at")
+  description     String?
+  name            String(storage: varchar, length: 120)
+  userPermissions UserPermissions[]
+
+  @@map("permissions")
+}
+
+model UserPermissions {
+  grantedAt    DateTime(precision: 6) @default(now()) @map("granted_at")
+  grantedBy    Uuid?                  @map("granted_by")
+  permissionId Uuid                   @map("permission_id")
+  userId       Uuid                   @map("user_id")
+
+  users        Users?                 @relation(name: "user_permissions_granted_by_fkey", fields: [grantedBy], references: [id], onDelete: SetNull, map: "user_permissions_granted_by_fkey")
+  permission   Permissions            @relation(fields: [permissionId], references: [id], onDelete: Cascade, map: "user_permissions_permission_id_fkey")
+  user         Users                  @relation(name: "user_permissions_user_id_fkey", fields: [userId], references: [id], onDelete: Cascade, map: "user_permissions_user_id_fkey")
+
+  @@id([userId, permissionId], map: "user_permissions_pkey")
+  @@index([grantedBy], name: "user_permissions_granted_by_idx")
+  @@index([permissionId], name: "user_permissions_permission_id_idx")
+  @@index([userId], name: "user_permissions_user_id_idx")
+  @@map("user_permissions")
+}
+
+model Devices {
+  id          Uuid                  @id @default(sql`gen_random_uuid()`)
+  name        String(storage: varchar, length: 120)
+  deviceKey   String(storage: varchar, length: 100) @unique @map("device_key")
+  deviceType  String(storage: varchar, length: 80) @map("device_type")
+  description String?
+  status      String(storage: varchar, length: 20) @default("offline")
+  ownerUserId Uuid?                 @map("owner_user_id")
+  createdAt   DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt   DateTime(precision: 6) @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  owner       Users?                @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+
+  @@index([ownerUserId])
+  @@index([status])
+  @@map("devices")
+}
+
+model UserActivityLogs {
+  id          Uuid                  @id @default(sql`gen_random_uuid()`)
+  userId      Uuid?                 @map("user_id")
+  action      String(storage: varchar, length: 50)
+  description String?
+  ipAddress   String(storage: varchar, length: 45)? @map("ip_address")
+  createdAt   DateTime(precision: 6) @default(now()) @map("created_at")
+
+  user        Users?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([action])
+  @@map("user_activity_logs")
+}
