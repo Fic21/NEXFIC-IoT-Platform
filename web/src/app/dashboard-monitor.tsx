@@ -145,10 +145,11 @@ function Metric({
 export default function DashboardMonitor() {
   const [devices, setDevices] = useState(initialDevices);
   const [selectedId, setSelectedId] = useState(initialDevices[0].id);
-  const [lastUpdate, setLastUpdate] = useState(new Date());
+  const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
+    setLastUpdate(new Date());
     const timer = setInterval(() => {
       setDevices((current) =>
         current.map((device) => {
@@ -256,7 +257,9 @@ export default function DashboardMonitor() {
             <Clock3 className="text-blue-600" size={21} />
           </div>
           <p className="mt-3 text-xl font-bold">
-            {lastUpdate.toLocaleTimeString("id-ID")}
+            {lastUpdate
+    ? lastUpdate.toLocaleTimeString("id-ID")
+    : "--:--:--"}
           </p>
           <p className="mt-1 text-xs text-slate-400">Simulation interval: 5 seconds</p>
         </div>

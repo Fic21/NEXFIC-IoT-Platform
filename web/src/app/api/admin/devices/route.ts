@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import { db } from "@/prisma/db";
 import { requireAdmin } from "@/lib/permissions";
@@ -13,6 +12,9 @@ export async function GET() {
         "name",
         "deviceKey",
         "deviceType",
+        "manufacturer",
+        "model",
+        "location",
         "description",
         "status",
         "ownerUserId",

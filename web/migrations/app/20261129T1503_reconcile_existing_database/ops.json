@@ -1,0 +1,492 @@
+[
+  {
+    "id": "table.devices",
+    "label": "Create table \"devices\"",
+    "summary": "Creates table \"devices\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "devices"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"devices\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"devices\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"devices\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"devices\"",
+        "sql": "CREATE TABLE \"public\".\"devices\" (\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"description\" text,\n  \"device_key\" character varying(100) NOT NULL,\n  \"device_type\" character varying(80) NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"name\" character varying(120) NOT NULL,\n  \"owner_user_id\" uuid,\n  \"status\" character varying(20) DEFAULT 'offline' NOT NULL,\n  \"updated_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  CONSTRAINT \"devices_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"devices\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"devices\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"devices\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.user_activity_logs",
+    "label": "Create table \"user_activity_logs\"",
+    "summary": "Creates table \"user_activity_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "user_activity_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"user_activity_logs\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"user_activity_logs\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"user_activity_logs\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"user_activity_logs\"",
+        "sql": "CREATE TABLE \"public\".\"user_activity_logs\" (\n  \"action\" character varying(50) NOT NULL,\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"description\" text,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"ip_address\" character varying(45),\n  \"user_id\" uuid,\n  CONSTRAINT \"user_activity_logs_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"user_activity_logs\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"user_activity_logs\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"user_activity_logs\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.devices.devices_device_key_key",
+    "label": "Add unique constraint on \"devices\" (device_key)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "devices_device_key_key",
+        "table": "devices"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"devices_device_key_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "devices_device_key_key",
+          "public",
+          "\"public\".\"devices\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"devices_device_key_key\" on \"devices\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"devices_device_key_key\"",
+        "sql": "ALTER TABLE \"public\".\"devices\" ADD CONSTRAINT \"devices_device_key_key\" UNIQUE (\"device_key\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"devices_device_key_key\" exists on (device_key)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "devices_device_key_key",
+          "public",
+          "\"public\".\"devices\"",
+          "u",
+          "[\"device_key\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.devices.devices_owner_user_id_idx_89229f56",
+    "label": "Create index \"devices_owner_user_id_idx_89229f56\" on \"devices\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "devices_owner_user_id_idx_89229f56",
+        "table": "devices"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"devices_owner_user_id_idx_89229f56\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"devices_owner_user_id_idx_89229f56\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"devices_owner_user_id_idx_89229f56\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"devices_owner_user_id_idx_89229f56\"",
+        "sql": "CREATE INDEX \"devices_owner_user_id_idx_89229f56\" ON \"public\".\"devices\" (\"owner_user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"devices_owner_user_id_idx_89229f56\" exists on \"devices\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"devices_owner_user_id_idx_89229f56\"",
+          "i",
+          "I",
+          "\"public\".\"devices\"",
+          "btree",
+          "[\"owner_user_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.devices.devices_status_idx_e98638ab",
+    "label": "Create index \"devices_status_idx_e98638ab\" on \"devices\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "devices_status_idx_e98638ab",
+        "table": "devices"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"devices_status_idx_e98638ab\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"devices_status_idx_e98638ab\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"devices_status_idx_e98638ab\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"devices_status_idx_e98638ab\"",
+        "sql": "CREATE INDEX \"devices_status_idx_e98638ab\" ON \"public\".\"devices\" (\"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"devices_status_idx_e98638ab\" exists on \"devices\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"devices_status_idx_e98638ab\"",
+          "i",
+          "I",
+          "\"public\".\"devices\"",
+          "btree",
+          "[\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.user_activity_logs.user_activity_logs_action_idx_cd0d2116",
+    "label": "Create index \"user_activity_logs_action_idx_cd0d2116\" on \"user_activity_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "user_activity_logs_action_idx_cd0d2116",
+        "table": "user_activity_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"user_activity_logs_action_idx_cd0d2116\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"user_activity_logs_action_idx_cd0d2116\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"user_activity_logs_action_idx_cd0d2116\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"user_activity_logs_action_idx_cd0d2116\"",
+        "sql": "CREATE INDEX \"user_activity_logs_action_idx_cd0d2116\" ON \"public\".\"user_activity_logs\" (\"action\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"user_activity_logs_action_idx_cd0d2116\" exists on \"user_activity_logs\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"user_activity_logs_action_idx_cd0d2116\"",
+          "i",
+          "I",
+          "\"public\".\"user_activity_logs\"",
+          "btree",
+          "[\"action\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.user_activity_logs.user_activity_logs_user_id_created_at_idx_b562028f",
+    "label": "Create index \"user_activity_logs_user_id_created_at_idx_b562028f\" on \"user_activity_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "user_activity_logs_user_id_created_at_idx_b562028f",
+        "table": "user_activity_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"user_activity_logs_user_id_created_at_idx_b562028f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"user_activity_logs_user_id_created_at_idx_b562028f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"user_activity_logs_user_id_created_at_idx_b562028f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"user_activity_logs_user_id_created_at_idx_b562028f\"",
+        "sql": "CREATE INDEX \"user_activity_logs_user_id_created_at_idx_b562028f\" ON \"public\".\"user_activity_logs\" (\"user_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"user_activity_logs_user_id_created_at_idx_b562028f\" exists on \"user_activity_logs\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"user_activity_logs_user_id_created_at_idx_b562028f\"",
+          "i",
+          "I",
+          "\"public\".\"user_activity_logs\"",
+          "btree",
+          "[\"user_id\",\"created_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.user_activity_logs.user_activity_logs_user_id_idx_6c952402",
+    "label": "Create index \"user_activity_logs_user_id_idx_6c952402\" on \"user_activity_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "user_activity_logs_user_id_idx_6c952402",
+        "table": "user_activity_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"user_activity_logs_user_id_idx_6c952402\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"user_activity_logs_user_id_idx_6c952402\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"user_activity_logs_user_id_idx_6c952402\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"user_activity_logs_user_id_idx_6c952402\"",
+        "sql": "CREATE INDEX \"user_activity_logs_user_id_idx_6c952402\" ON \"public\".\"user_activity_logs\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"user_activity_logs_user_id_idx_6c952402\" exists on \"user_activity_logs\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"user_activity_logs_user_id_idx_6c952402\"",
+          "i",
+          "I",
+          "\"public\".\"user_activity_logs\"",
+          "btree",
+          "[\"user_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.devices.devices_owner_user_id_fkey",
+    "label": "Add foreign key \"devices_owner_user_id_fkey\" on \"devices\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "devices_owner_user_id_fkey",
+        "table": "devices"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"devices_owner_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "devices_owner_user_id_fkey",
+          "public",
+          "\"public\".\"devices\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"devices_owner_user_id_fkey\" on \"devices\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"devices_owner_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"devices\"\nADD CONSTRAINT \"devices_owner_user_id_fkey\"\nFOREIGN KEY (\"owner_user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"devices_owner_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "devices_owner_user_id_fkey",
+          "public",
+          "\"public\".\"devices\"",
+          "f",
+          "[\"owner_user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.user_activity_logs.user_activity_logs_user_id_fkey",
+    "label": "Add foreign key \"user_activity_logs_user_id_fkey\" on \"user_activity_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "user_activity_logs_user_id_fkey",
+        "table": "user_activity_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"user_activity_logs_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "user_activity_logs_user_id_fkey",
+          "public",
+          "\"public\".\"user_activity_logs\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"user_activity_logs_user_id_fkey\" on \"user_activity_logs\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"user_activity_logs_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"user_activity_logs\"\nADD CONSTRAINT \"user_activity_logs_user_id_fkey\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"user_activity_logs_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "user_activity_logs_user_id_fkey",
+          "public",
+          "\"public\".\"user_activity_logs\"",
+          "f",
+          "[\"user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  }
+]

@@ -1,36 +1,69 @@
-
 // use prisma-8
-// NEXFIC IoT Platform - Database Contract
+// NEXFIC IoT Platform - Complete Database Contract
+// Replace the complete contents of web/src/prisma/contract.prisma
 
 model Users {
-  id                                     Uuid                                  @id(map: "users_pkey") @default(sql`gen_random_uuid()`)
-  name                                   String(storage: varchar, length: 100)
-  email                                  String(storage: varchar, length: 255) @unique(map: "users_email_key")
-  passwordHash                           String                                @map("password_hash")
-  role                                   String(storage: varchar, length: 20)  @default("user")
-  createdAt                              DateTime(precision: 6)                @default(now()) @map("created_at")
+  id                    Uuid      @id(map: "users_pkey") @default(sqlgen_random_uuid())
+  name                  String(storage: varchar, length: 100)
+  email                 String(storage: varchar, length: 255) @unique(map: "users_email_key")
+  passwordHash          String    @map("password_hash")
+  role                  String(storage: varchar, length: 20) @default("user")
+  createdAt             DateTime(precision: 6) @default(now()) @map("created_at")
 
-  permissionAuditLogs                    PermissionAuditLogs[]                 @relation(name: "permission_audit_logs_actor_user_id_fkey")
-  permissionAuditLogsPermissionAuditLogs PermissionAuditLogs[]                 @relation(name: "permission_audit_logs_target_user_id_fkey")
-  userPermissions                        UserPermissions[]                     @relation(name: "user_permissions_granted_by_fkey")
-  userPermissionsUserPermissions         UserPermissions[]                     @relation(name: "user_permissions_user_id_fkey")
-
-  devices                                Devices[]
-  activityLogs                           UserActivityLogs[]
+  devices               Devices[]
+  userActivityLogs      UserActivityLogs[]
+  permissionAuditActor  PermissionAuditLogs[] @relation(name: "permission_audit_actor")
+  permissionAuditTarget PermissionAuditLogs[] @relation(name: "permission_audit_target")
+  grantedPermissions   UserPermissions[] @relation(name: "permission_granted_by")
+  userPermissions       UserPermissions[] @relation(name: "permission_user")
+  createdAlertRules     AlertRules[] @relation(name: "alert_rule_creator")
+  acknowledgedAlerts   Alerts[] @relation(name: "alert_acknowledger")
+  resolvedAlerts       Alerts[] @relation(name: "alert_resolver")
+  alertEvents           AlertEvents[]
+  alertAssignments      AlertAssignments[] @relation(name: "alert_assignee")
+  assignedAlerts        AlertAssignments[] @relation(name: "alert_assigner")
+  alertNotifications    AlertNotifications[]
 
   @@map("users")
 }
 
-model PermissionAuditLogs {
-  id             Uuid                                  @id(map: "permission_audit_logs_pkey") @default(sql`gen_random_uuid()`)
-  action         String(storage: varchar, length: 20)
-  actorUserId    Uuid?                                 @map("actor_user_id")
-  createdAt      DateTime(precision: 6)                @default(now()) @map("created_at")
-  permissionCode String(storage: varchar, length: 100) @map("permission_code")
-  targetUserId   Uuid?                                 @map("target_user_id")
+model Devices {
+  id           Uuid      @id(map: "devices_pkey") @default(sqlgen_random_uuid())
+  createdAt    DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt    DateTime(precision: 6) @default(now()) @map("updated_at")
+  description  String?
+  deviceKey    String(storage: varchar, length: 100) @unique(map: "devices_device_key_key") @map("device_key")
+  deviceType   String(storage: varchar, length: 80) @map("device_type")
+  name         String(storage: varchar, length: 120)
+  manufacturer String(storage: varchar, length: 120)?
+  model        String(storage: varchar, length: 120)?
+  location     String(storage: varchar, length: 255)?
+  ownerUserId  Uuid? @map("owner_user_id")
+  status       String(storage: varchar, length: 20) @default("offline")
+  ownerUser    Users? @relation(fields: [ownerUserId], references: [id], onDelete: SetNull, map: "devices_owner_user_id_fkey")
 
-  actorUser      Users?                                @relation(name: "permission_audit_logs_actor_user_id_fkey", fields: [actorUserId], references: [id], onDelete: SetNull, map: "permission_audit_logs_actor_user_id_fkey")
-  targetUser     Users?                                @relation(name: "permission_audit_logs_target_user_id_fkey", fields: [targetUserId], references: [id], onDelete: SetNull, map: "permission_audit_logs_target_user_id_fkey")
+  connections  DeviceConnections[]
+  parameters   DeviceParameters[]
+  telemetry    DeviceTelemetry[]
+  rawTelemetry TelemetryRaw[]
+  alerts       Alerts[]
+  alertRules   AlertRules[]
+  parameterStates DeviceParameterStates[]
+
+  @@index([ownerUserId], name: "devices_owner_user_id_idx")
+  @@index([status], name: "devices_status_idx")
+  @@map("devices")
+}
+
+model PermissionAuditLogs {
+  id             Uuid      @id(map: "permission_audit_logs_pkey") @default(sqlgen_random_uuid())
+  action         String(storage: varchar, length: 20)
+  actorUserId    Uuid? @map("actor_user_id")
+  createdAt      DateTime(precision: 6) @default(now()) @map("created_at")
+  permissionCode String(storage: varchar, length: 100) @map("permission_code")
+  targetUserId   Uuid? @map("target_user_id")
+  actorUser      Users? @relation(name: "permission_audit_actor", fields: [actorUserId], references: [id], onDelete: SetNull, map: "permission_audit_logs_actor_user_id_fkey")
+  targetUser     Users? @relation(name: "permission_audit_target", fields: [targetUserId], references: [id], onDelete: SetNull, map: "permission_audit_logs_target_user_id_fkey")
 
   @@index([actorUserId], name: "permission_audit_logs_actor_user_id_idx")
   @@index([targetUserId], name: "permission_audit_logs_target_user_id_idx")
@@ -38,9 +71,9 @@ model PermissionAuditLogs {
 }
 
 model Permissions {
-  id              Uuid                                  @id(map: "permissions_pkey") @default(sql`gen_random_uuid()`)
+  id              Uuid      @id(map: "permissions_pkey") @default(sqlgen_random_uuid())
   code            String(storage: varchar, length: 100) @unique(map: "permissions_code_key")
-  createdAt       DateTime(precision: 6)                @default(now()) @map("created_at")
+  createdAt       DateTime(precision: 6) @default(now()) @map("created_at")
   description     String?
   name            String(storage: varchar, length: 120)
   userPermissions UserPermissions[]
@@ -48,15 +81,29 @@ model Permissions {
   @@map("permissions")
 }
 
+model UserActivityLogs {
+  id          Uuid      @id(map: "user_activity_logs_pkey") @default(sqlgen_random_uuid())
+  action      String(storage: varchar, length: 50)
+  createdAt   DateTime(precision: 6) @default(now()) @map("created_at")
+  description String?
+  ipAddress   String(storage: varchar, length: 45)? @map("ip_address")
+  userId      Uuid? @map("user_id")
+  user        Users? @relation(fields: [userId], references: [id], onDelete: SetNull, map: "user_activity_logs_user_id_fkey")
+
+  @@index([action], name: "user_activity_logs_action_idx")
+  @@index([userId, createdAt], name: "user_activity_logs_user_id_created_at_idx")
+  @@index([userId], name: "user_activity_logs_user_id_idx")
+  @@map("user_activity_logs")
+}
+
 model UserPermissions {
   grantedAt    DateTime(precision: 6) @default(now()) @map("granted_at")
-  grantedBy    Uuid?                  @map("granted_by")
-  permissionId Uuid                   @map("permission_id")
-  userId       Uuid                   @map("user_id")
-
-  users        Users?                 @relation(name: "user_permissions_granted_by_fkey", fields: [grantedBy], references: [id], onDelete: SetNull, map: "user_permissions_granted_by_fkey")
-  permission   Permissions            @relation(fields: [permissionId], references: [id], onDelete: Cascade, map: "user_permissions_permission_id_fkey")
-  user         Users                  @relation(name: "user_permissions_user_id_fkey", fields: [userId], references: [id], onDelete: Cascade, map: "user_permissions_user_id_fkey")
+  grantedBy    Uuid? @map("granted_by")
+  permissionId Uuid @map("permission_id")
+  userId       Uuid @map("user_id")
+  grantor      Users? @relation(name: "permission_granted_by", fields: [grantedBy], references: [id], onDelete: SetNull, map: "user_permissions_granted_by_fkey")
+  permission   Permissions @relation(fields: [permissionId], references: [id], onDelete: Cascade, map: "user_permissions_permission_id_fkey")
+  user         Users @relation(name: "permission_user", fields: [userId], references: [id], onDelete: Cascade, map: "user_permissions_user_id_fkey")
 
   @@id([userId, permissionId], map: "user_permissions_pkey")
   @@index([grantedBy], name: "user_permissions_granted_by_idx")
@@ -65,35 +112,478 @@ model UserPermissions {
   @@map("user_permissions")
 }
 
-model Devices {
-  id          Uuid                  @id @default(sql`gen_random_uuid()`)
-  name        String(storage: varchar, length: 120)
-  deviceKey   String(storage: varchar, length: 100) @unique @map("device_key")
-  deviceType  String(storage: varchar, length: 80) @map("device_type")
-  description String?
-  status      String(storage: varchar, length: 20) @default("offline")
-  ownerUserId Uuid?                 @map("owner_user_id")
-  createdAt   DateTime(precision: 6) @default(now()) @map("created_at")
-  updatedAt   DateTime(precision: 6) @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+// DEVICE CONNECTIONS
 
-  owner       Users?                @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+model DeviceConnections {
+  id                Uuid      @id @default(sqlgen_random_uuid())
+  deviceId          Uuid @map("device_id")
+  name              String(storage: varchar, length: 120)
+  protocol          String(storage: varchar, length: 30)
+  enabled           Boolean @default(true)
+  connectionStatus  String(storage: varchar, length: 20) @default("unknown") @map("connection_status")
+  lastConnectedAt   DateTime(precision: 6)? @map("last_connected_at")
+  lastAttemptAt     DateTime(precision: 6)? @map("last_attempt_at")
+  lastError         String? @map("last_error")
+  retryCount        Int @default(0) @map("retry_count")
+  deletedAt         DateTime(precision: 6)? @map("deleted_at")
+  deletedByUserId   Uuid? @map("deleted_by_user_id")
+  deletionReason    String? @map("deletion_reason")
+  createdAt         DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt         DateTime(precision: 6) @default(now()) @map("updated_at")
 
-  @@index([ownerUserId])
-  @@index([status])
-  @@map("devices")
+  device            Devices @relation(fields: [deviceId], references: [id], onDelete: Cascade, map: "device_connections_device_id_fkey")
+  restConfiguration RestApiConfigurations?
+  mqttConfiguration MqttConfigurations?
+  modbusConfiguration ModbusConfigurations?
+  secrets           ConnectionSecrets[]
+  events            ConnectionEvents[]
+  parameterSources  DeviceParameterSources[]
+  telemetry         DeviceTelemetry[]
+  rawTelemetry      TelemetryRaw[]
+  alerts            Alerts[]
+
+  @@index([deviceId], name: "device_connections_device_id_idx")
+  @@index([protocol], name: "device_connections_protocol_idx")
+  @@index([connectionStatus], name: "device_connections_status_idx")
+  @@index([deletedAt], name: "device_connections_deleted_at_idx")
+  @@map("device_connections")
 }
 
-model UserActivityLogs {
-  id          Uuid                  @id @default(sql`gen_random_uuid()`)
-  userId      Uuid?                 @map("user_id")
-  action      String(storage: varchar, length: 50)
+// REST API
+
+model RestApiConfigurations {
+  id             Uuid      @id @default(sqlgen_random_uuid())
+  connectionId   Uuid @unique @map("connection_id")
+  baseUrl        String @map("base_url")
+  timeoutMs      Int @default(10000) @map("timeout_ms")
+  verifyTls      Boolean @default(true) @map("verify_tls")
+  authType       String(storage: varchar, length: 30) @default("none") @map("auth_type")
+  defaultHeaders Json? @map("default_headers")
+  createdAt      DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt      DateTime(precision: 6) @default(now()) @map("updated_at")
+
+  connection DeviceConnections @relation(fields: [connectionId], references: [id], onDelete: Cascade, map: "rest_api_configurations_connection_id_fkey")
+  endpoints  RestApiEndpoints[]
+
+  @@map("rest_api_configurations")
+}
+
+model RestApiEndpoints {
+  id             Uuid      @id @default(sqlgen_random_uuid())
+  configurationId Uuid @map("configuration_id")
+  name           String(storage: varchar, length: 120)
+  method         String(storage: varchar, length: 10)
+  path           String
+  pollingIntervalMs Int @default(5000) @map("polling_interval_ms")
+  enabled        Boolean @default(true)
+  requestHeaders Json? @map("request_headers")
+  queryParameters Json? @map("query_parameters")
+  requestBody    Json? @map("request_body")
+  responseFormat String(storage: varchar, length: 30) @default("json") @map("response_format")
+  responsePath   String? @map("response_path")
+  createdAt      DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt      DateTime(precision: 6) @default(now()) @map("updated_at")
+
+  configuration RestApiConfigurations @relation(fields: [configurationId], references: [id], onDelete: Cascade, map: "rest_api_endpoints_configuration_id_fkey")
+  mappings      RestApiParameterMappings[]
+
+  @@index([configurationId], name: "rest_api_endpoints_configuration_id_idx")
+  @@index([enabled], name: "rest_api_endpoints_enabled_idx")
+  @@map("rest_api_endpoints")
+}
+
+// MQTT
+
+model MqttConfigurations {
+  id                Uuid      @id @default(sqlgen_random_uuid())
+  connectionId      Uuid @unique @map("connection_id")
+  brokerHost        String @map("broker_host")
+  brokerPort        Int @default(1883) @map("broker_port")
+  clientId          String? @map("client_id")
+  protocolVersion   String(storage: varchar, length: 10) @default("3.1.1") @map("protocol_version")
+  keepAliveSeconds  Int @default(60) @map("keep_alive_seconds")
+  cleanSession      Boolean @default(true) @map("clean_session")
+  tlsEnabled        Boolean @default(false) @map("tls_enabled")
+  createdAt         DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt         DateTime(precision: 6) @default(now()) @map("updated_at")
+
+  connection DeviceConnections @relation(fields: [connectionId], references: [id], onDelete: Cascade, map: "mqtt_configurations_connection_id_fkey")
+  topics     MqttTopics[]
+
+  @@map("mqtt_configurations")
+}
+
+model MqttTopics {
+  id              Uuid      @id @default(sqlgen_random_uuid())
+  configurationId Uuid @map("configuration_id")
+  topic           String
+  direction       String(storage: varchar, length: 10)
+  qos             Int @default(0)
+  payloadFormat   String(storage: varchar, length: 30) @default("json") @map("payload_format")
+  enabled         Boolean @default(true)
+  createdAt       DateTime(precision: 6) @default(now()) @map("created_at")
+
+  configuration MqttConfigurations @relation(fields: [configurationId], references: [id], onDelete: Cascade, map: "mqtt_topics_configuration_id_fkey")
+  mappings      MqttParameterMappings[]
+
+  @@unique([configurationId, topic, direction], map: "mqtt_topics_configuration_topic_direction_key")
+  @@index([configurationId], name: "mqtt_topics_configuration_id_idx")
+  @@map("mqtt_topics")
+}
+
+// MODBUS
+
+model ModbusConfigurations {
+  id              Uuid      @id @default(sqlgen_random_uuid())
+  connectionId    Uuid @unique @map("connection_id")
+  transport       String(storage: varchar, length: 10)
+  host            String?
+  port            Int?
+  serialPort      String? @map("serial_port")
+  baudRate        Int? @map("baud_rate")
+  dataBits        Int? @map("data_bits")
+  stopBits        Int? @map("stop_bits")
+  parity          String(storage: varchar, length: 10)?
+  unitId          Int @default(1) @map("unit_id")
+  timeoutMs       Int @default(3000) @map("timeout_ms")
+  byteOrder       String(storage: varchar, length: 10) @default("ABCD") @map("byte_order")
+  createdAt       DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt       DateTime(precision: 6) @default(now()) @map("updated_at")
+
+  connection DeviceConnections @relation(fields: [connectionId], references: [id], onDelete: Cascade, map: "modbus_configurations_connection_id_fkey")
+  mappings   ModbusRegisterMappings[]
+
+  @@map("modbus_configurations")
+}
+
+model ModbusRegisterMappings {
+  id              Uuid      @id @default(sqlgen_random_uuid())
+  configurationId Uuid @map("configuration_id")
+  name            String(storage: varchar, length: 120)
+  functionCode    Int @map("function_code")
+  address         Int
+  dataType        String(storage: varchar, length: 30) @map("data_type")
+  registerCount   Int @default(1) @map("register_count")
+  scale           Float @default(1)
+  valueOffset     Float @default(0) @map("value_offset")
+  pollingIntervalMs Int @default(5000) @map("polling_interval_ms")
+  enabled         Boolean @default(true)
+  createdAt       DateTime(precision: 6) @default(now()) @map("created_at")
+
+  configuration ModbusConfigurations @relation(fields: [configurationId], references: [id], onDelete: Cascade, map: "modbus_register_mappings_configuration_id_fkey")
+  mappings      ModbusParameterMappings[]
+
+  @@index([configurationId], name: "modbus_register_mappings_configuration_id_idx")
+  @@map("modbus_register_mappings")
+}
+
+// ENCRYPTED CONNECTION SECRETS
+
+model ConnectionSecrets {
+  id             Uuid      @id @default(sqlgen_random_uuid())
+  connectionId   Uuid @map("connection_id")
+  secretType     String(storage: varchar, length: 40) @map("secret_type")
+  ciphertext     String
+  nonce          String
+  authenticationTag String @map("authentication_tag")
+  keyVersion     Int @map("key_version")
+  createdAt      DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt      DateTime(precision: 6) @default(now()) @map("updated_at")
+
+  connection DeviceConnections @relation(fields: [connectionId], references: [id], onDelete: Cascade, map: "connection_secrets_connection_id_fkey")
+
+  @@unique([connectionId, secretType], map: "connection_secrets_connection_type_key")
+  @@map("connection_secrets")
+}
+
+// DEVICE PARAMETERS AND SOURCES
+
+model DeviceParameters {
+  id          Uuid      @id @default(sqlgen_random_uuid())
+  deviceId    Uuid @map("device_id")
+  code        String(storage: varchar, length: 100)
+  name        String(storage: varchar, length: 120)
+  dataType    String(storage: varchar, length: 30) @map("data_type")
+  unit        String(storage: varchar, length: 30)?
   description String?
-  ipAddress   String(storage: varchar, length: 45)? @map("ip_address")
+  enabled     Boolean @default(true)
+  createdAt   DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt   DateTime(precision: 6) @default(now()) @map("updated_at")
+
+  device       Devices @relation(fields: [deviceId], references: [id], onDelete: Cascade, map: "device_parameters_device_id_fkey")
+  sources      DeviceParameterSources[]
+  telemetry    DeviceTelemetry[]
+  state        DeviceParameterStates?
+  alertRules   AlertRules[]
+
+  @@unique([deviceId, code], map: "device_parameters_device_code_key")
+  @@index([deviceId], name: "device_parameters_device_id_idx")
+  @@map("device_parameters")
+}
+
+model DeviceParameterSources {
+  id            Uuid      @id @default(sqlgen_random_uuid())
+  parameterId   Uuid @map("parameter_id")
+  connectionId  Uuid @map("connection_id")
+  sourceType    String(storage: varchar, length: 30) @map("source_type")
+  externalKey   String @map("external_key")
+  priority      Int @default(1)
+  isPrimary     Boolean @default(false) @map("is_primary")
+  enabled       Boolean @default(true)
+  createdAt     DateTime(precision: 6) @default(now()) @map("created_at")
+
+  parameter DeviceParameters @relation(fields: [parameterId], references: [id], onDelete: Cascade, map: "parameter_sources_parameter_id_fkey")
+  connection DeviceConnections @relation(fields: [connectionId], references: [id], onDelete: Cascade, map: "parameter_sources_connection_id_fkey")
+  restMapping RestApiParameterMappings?
+  mqttMapping MqttParameterMappings?
+  modbusMapping ModbusParameterMappings[]
+  telemetry DeviceTelemetry[]
+  rawTelemetry TelemetryRaw[]
+
+  @@unique([parameterId, connectionId], map: "parameter_sources_parameter_connection_key")
+  @@index([parameterId, priority], name: "parameter_sources_priority_idx")
+  @@index([connectionId], name: "parameter_sources_connection_id_idx")
+  @@map("device_parameter_sources")
+}
+
+model RestApiParameterMappings {
+  id             Uuid      @id @default(sqlgen_random_uuid())
+  sourceId       Uuid @unique @map("source_id")
+  endpointId     Uuid @map("endpoint_id")
+  jsonPath       String @map("json_path")
+  valueTransform String? @map("value_transform")
+  createdAt      DateTime(precision: 6) @default(now()) @map("created_at")
+
+  source   DeviceParameterSources @relation(fields: [sourceId], references: [id], onDelete: Cascade, map: "rest_parameter_mappings_source_id_fkey")
+  endpoint RestApiEndpoints @relation(fields: [endpointId], references: [id], onDelete: Cascade, map: "rest_parameter_mappings_endpoint_id_fkey")
+
+  @@index([endpointId], name: "rest_parameter_mappings_endpoint_id_idx")
+  @@map("rest_api_parameter_mappings")
+}
+
+model MqttParameterMappings {
+  id          Uuid      @id @default(sqlgen_random_uuid())
+  sourceId    Uuid @unique @map("source_id")
+  topicId     Uuid @map("topic_id")
+  jsonPath    String? @map("json_path")
+  valueField  String? @map("value_field")
   createdAt   DateTime(precision: 6) @default(now()) @map("created_at")
 
-  user        Users?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  source DeviceParameterSources @relation(fields: [sourceId], references: [id], onDelete: Cascade, map: "mqtt_parameter_mappings_source_id_fkey")
+  topic  MqttTopics @relation(fields: [topicId], references: [id], onDelete: Cascade, map: "mqtt_parameter_mappings_topic_id_fkey")
 
-  @@index([userId, createdAt])
-  @@index([action])
-  @@map("user_activity_logs")
+  @@index([topicId], name: "mqtt_parameter_mappings_topic_id_idx")
+  @@map("mqtt_parameter_mappings")
+}
+
+model ModbusParameterMappings {
+  id               Uuid      @id @default(sqlgen_random_uuid())
+  sourceId         Uuid @map("source_id")
+  registerMappingId Uuid @map("register_mapping_id")
+  createdAt        DateTime(precision: 6) @default(now()) @map("created_at")
+
+  source          DeviceParameterSources @relation(fields: [sourceId], references: [id], onDelete: Cascade, map: "modbus_parameter_mappings_source_id_fkey")
+  registerMapping ModbusRegisterMappings @relation(fields: [registerMappingId], references: [id], onDelete: Cascade, map: "modbus_parameter_mappings_register_mapping_id_fkey")
+
+  @@unique([sourceId, registerMappingId], map: "modbus_parameter_mappings_source_register_key")
+  @@index([registerMappingId], name: "modbus_parameter_mappings_register_id_idx")
+  @@map("modbus_parameter_mappings")
+}
+
+// TELEMETRY
+
+model TelemetryRaw {
+  id           Uuid      @id @default(sqlgen_random_uuid())
+  deviceId     Uuid @map("device_id")
+  connectionId Uuid @map("connection_id")
+  sourceId     Uuid? @map("source_id")
+  receivedAt   DateTime(precision: 6) @default(now()) @map("received_at")
+  payload      Json
+  payloadFormat String(storage: varchar, length: 20) @default("json") @map("payload_format")
+
+  device     Devices @relation(fields: [deviceId], references: [id], onDelete: Cascade, map: "telemetry_raw_device_id_fkey")
+  connection DeviceConnections @relation(fields: [connectionId], references: [id], onDelete: Cascade, map: "telemetry_raw_connection_id_fkey")
+  source     DeviceParameterSources? @relation(fields: [sourceId], references: [id], onDelete: SetNull, map: "telemetry_raw_source_id_fkey")
+
+  @@index([deviceId, receivedAt], name: "telemetry_raw_device_received_idx")
+  @@index([connectionId, receivedAt], name: "telemetry_raw_connection_received_idx")
+  @@map("telemetry_raw")
+}
+
+model DeviceTelemetry {
+  id           Uuid      @id @default(sqlgen_random_uuid())
+  deviceId     Uuid @map("device_id")
+  parameterId  Uuid @map("parameter_id")
+  connectionId Uuid? @map("connection_id")
+  sourceId     Uuid? @map("source_id")
+  recordedAt   DateTime(precision: 6) @default(now()) @map("recorded_at")
+  numericValue Float? @map("numeric_value")
+  stringValue  String? @map("string_value")
+  booleanValue Boolean? @map("boolean_value")
+  quality      String(storage: varchar, length: 20) @default("good")
+  createdAt    DateTime(precision: 6) @default(now()) @map("created_at")
+
+  device     Devices @relation(fields: [deviceId], references: [id], onDelete: Cascade, map: "device_telemetry_device_id_fkey")
+  parameter  DeviceParameters @relation(fields: [parameterId], references: [id], onDelete: Cascade, map: "device_telemetry_parameter_id_fkey")
+  connection DeviceConnections? @relation(fields: [connectionId], references: [id], onDelete: SetNull, map: "device_telemetry_connection_id_fkey")
+  source     DeviceParameterSources? @relation(fields: [sourceId], references: [id], onDelete: SetNull, map: "device_telemetry_source_id_fkey")
+
+  @@index([deviceId, recordedAt], name: "device_telemetry_device_recorded_idx")
+  @@index([parameterId, recordedAt], name: "device_telemetry_parameter_recorded_idx")
+  @@index([connectionId], name: "device_telemetry_connection_id_idx")
+  @@map("device_telemetry")
+}
+
+model DeviceParameterStates {
+  id           Uuid      @id @default(sqlgen_random_uuid())
+  deviceId     Uuid @map("device_id")
+  parameterId  Uuid @unique @map("parameter_id")
+  numericValue Float? @map("numeric_value")
+  stringValue  String? @map("string_value")
+  booleanValue Boolean? @map("boolean_value")
+  quality      String(storage: varchar, length: 20) @default("unknown")
+  recordedAt   DateTime(precision: 6)? @map("recorded_at")
+  updatedAt    DateTime(precision: 6) @default(now()) @map("updated_at")
+
+  device    Devices @relation(fields: [deviceId], references: [id], onDelete: Cascade, map: "parameter_states_device_id_fkey")
+  parameter DeviceParameters @relation(fields: [parameterId], references: [id], onDelete: Cascade, map: "parameter_states_parameter_id_fkey")
+
+  @@index([deviceId], name: "parameter_states_device_id_idx")
+  @@map("device_parameter_states")
+}
+
+// CONNECTION EVENTS
+
+model ConnectionEvents {
+  id           Uuid      @id @default(sqlgen_random_uuid())
+  connectionId Uuid @map("connection_id")
+  eventType    String(storage: varchar, length: 40) @map("event_type")
+  status       String(storage: varchar, length: 20)
+  message      String?
+  details      Json?
+  createdAt    DateTime(precision: 6) @default(now()) @map("created_at")
+
+  connection DeviceConnections @relation(fields: [connectionId], references: [id], onDelete: Cascade, map: "connection_events_connection_id_fkey")
+
+  @@index([connectionId, createdAt], name: "connection_events_connection_created_idx")
+  @@map("connection_events")
+}
+
+// ALERT ENGINE
+
+model AlertRules {
+  id             Uuid      @id @default(sqlgen_random_uuid())
+  deviceId       Uuid? @map("device_id")
+  parameterId    Uuid? @map("parameter_id")
+  name           String(storage: varchar, length: 120)
+  category       String(storage: varchar, length: 30)
+  condition      String(storage: varchar, length: 30)
+  threshold      Float?
+  severity       String(storage: varchar, length: 20)
+  enabled        Boolean @default(true)
+  configuration  Json?
+  createdByUserId Uuid? @map("created_by_user_id")
+  createdAt      DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt      DateTime(precision: 6) @default(now()) @map("updated_at")
+
+  device    Devices? @relation(fields: [deviceId], references: [id], onDelete: Cascade, map: "alert_rules_device_id_fkey")
+  parameter DeviceParameters? @relation(fields: [parameterId], references: [id], onDelete: Cascade, map: "alert_rules_parameter_id_fkey")
+  creator   Users? @relation(name: "alert_rule_creator", fields: [createdByUserId], references: [id], onDelete: SetNull, map: "alert_rules_creator_user_id_fkey")
+  alerts    Alerts[]
+
+  @@index([deviceId], name: "alert_rules_device_id_idx")
+  @@index([parameterId], name: "alert_rules_parameter_id_idx")
+  @@index([createdByUserId], name: "alert_rules_creator_user_id_idx")
+  @@map("alert_rules")
+}
+
+model Alerts {
+  id                Uuid      @id @default(sqlgen_random_uuid())
+  fingerprint       String(storage: varchar, length: 255) @unique(map: "alerts_fingerprint_key")
+  ruleId            Uuid? @map("rule_id")
+  deviceId          Uuid? @map("device_id")
+  connectionId      Uuid? @map("connection_id")
+  category          String(storage: varchar, length: 30)
+  severity          String(storage: varchar, length: 20)
+  status            String(storage: varchar, length: 20) @default("ACTIVE")
+  title             String(storage: varchar, length: 180)
+  message           String
+  occurrenceCount   Int @default(1) @map("occurrence_count")
+  firstSeenAt       DateTime(precision: 6) @default(now()) @map("first_seen_at")
+  lastSeenAt        DateTime(precision: 6) @default(now()) @map("last_seen_at")
+  acknowledgedAt    DateTime(precision: 6)? @map("acknowledged_at")
+  acknowledgedByUserId Uuid? @map("acknowledged_by_user_id")
+  resolvedAt        DateTime(precision: 6)? @map("resolved_at")
+  resolvedByUserId  Uuid? @map("resolved_by_user_id")
+  createdAt         DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt         DateTime(precision: 6) @default(now()) @map("updated_at")
+
+  rule          AlertRules? @relation(fields: [ruleId], references: [id], onDelete: SetNull, map: "alerts_rule_id_fkey")
+  device        Devices? @relation(fields: [deviceId], references: [id], onDelete: SetNull, map: "alerts_device_id_fkey")
+  connection    DeviceConnections? @relation(fields: [connectionId], references: [id], onDelete: SetNull, map: "alerts_connection_id_fkey")
+  acknowledger  Users? @relation(name: "alert_acknowledger", fields: [acknowledgedByUserId], references: [id], onDelete: SetNull, map: "alerts_acknowledged_by_user_id_fkey")
+  resolver      Users? @relation(name: "alert_resolver", fields: [resolvedByUserId], references: [id], onDelete: SetNull, map: "alerts_resolved_by_user_id_fkey")
+  events        AlertEvents[]
+  assignments   AlertAssignments[]
+  notifications AlertNotifications[]
+
+  @@index([status, severity], name: "alerts_status_severity_idx")
+  @@index([deviceId, lastSeenAt], name: "alerts_device_last_seen_idx")
+  @@index([connectionId], name: "alerts_connection_id_idx")
+  @@index([ruleId], name: "alerts_rule_id_idx")
+  @@index([acknowledgedByUserId], name: "alerts_acknowledged_by_idx")
+  @@index([resolvedByUserId], name: "alerts_resolved_by_idx")
+  @@map("alerts")
+}
+
+model AlertEvents {
+  id        Uuid      @id @default(sqlgen_random_uuid())
+  alertId   Uuid @map("alert_id")
+  actorUserId Uuid? @map("actor_user_id")
+  eventType String(storage: varchar, length: 40) @map("event_type")
+  details   Json?
+  createdAt DateTime(precision: 6) @default(now()) @map("created_at")
+
+  alert Alerts @relation(fields: [alertId], references: [id], onDelete: Cascade, map: "alert_events_alert_id_fkey")
+  actor Users? @relation(fields: [actorUserId], references: [id], onDelete: SetNull, map: "alert_events_actor_user_id_fkey")
+
+  @@index([alertId, createdAt], name: "alert_events_alert_created_idx")
+  @@index([actorUserId], name: "alert_events_actor_user_id_idx")
+  @@map("alert_events")
+}
+
+model AlertAssignments {
+  id               Uuid      @id @default(sqlgen_random_uuid())
+  alertId          Uuid @map("alert_id")
+  userId           Uuid @map("user_id")
+  assignedByUserId Uuid? @map("assigned_by_user_id")
+  assignedAt       DateTime(precision: 6) @default(now()) @map("assigned_at")
+
+  alert    Alerts @relation(fields: [alertId], references: [id], onDelete: Cascade, map: "alert_assignments_alert_id_fkey")
+  assignee Users @relation(name: "alert_assignee", fields: [userId], references: [id], onDelete: Cascade, map: "alert_assignments_user_id_fkey")
+  assigner Users? @relation(name: "alert_assigner", fields: [assignedByUserId], references: [id], onDelete: SetNull, map: "alert_assignments_assigned_by_user_id_fkey")
+
+  @@unique([alertId, userId], map: "alert_assignments_alert_user_key")
+  @@index([userId], name: "alert_assignments_user_id_idx")
+  @@index([assignedByUserId], name: "alert_assignments_assigned_by_idx")
+  @@map("alert_assignments")
+}
+
+model AlertNotifications {
+  id          Uuid      @id @default(sqlgen_random_uuid())
+  alertId     Uuid @map("alert_id")
+  userId      Uuid @map("user_id")
+  channel     String(storage: varchar, length: 20)
+  status      String(storage: varchar, length: 20) @default("PENDING")
+  sentAt      DateTime(precision: 6)? @map("sent_at")
+  readAt      DateTime(precision: 6)? @map("read_at")
+  error       String?
+  createdAt   DateTime(precision: 6) @default(now()) @map("created_at")
+
+  alert Alerts @relation(fields: [alertId], references: [id], onDelete: Cascade, map: "alert_notifications_alert_id_fkey")
+  user  Users @relation(fields: [userId], references: [id], onDelete: Cascade, map: "alert_notifications_user_id_fkey")
+
+  @@index([userId, status], name: "alert_notifications_user_status_idx")
+  @@index([alertId], name: "alert_notifications_alert_id_idx")
+  @@map("alert_notifications")
 }

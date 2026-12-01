@@ -18,9 +18,8 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'62f7e8a50d8fba403db183483fb3a56801cb04e75f75e0a6ba18561b5d3db2f0'>;
-export type ExecutionHash =
-  ExecutionHashBase<'940c09e0165f5d7ce2e4edd6b64f3200c1759a89a8663b1dbf1d83d23f97a19f'>;
+  StorageHashBase<'e62a6e7921a64a2425ffc37f530ff2d5f05bdc52c2dd98a8a30ebc75f91bbec7'>;
+export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -304,18 +303,354 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_AlertAssignments = {
+    alertId: FieldOutputTypes['public']['AlertAssignments']['alertId'];
+    assignedAt: FieldOutputTypes['public']['AlertAssignments']['assignedAt'];
+    assignedByUserId: FieldOutputTypes['public']['AlertAssignments']['assignedByUserId'];
+    id: FieldOutputTypes['public']['AlertAssignments']['id'];
+    userId: FieldOutputTypes['public']['AlertAssignments']['userId'];
+    alert: public_Alerts;
+    assignee: public_Users;
+    assigner: public_Users | null;
+    readonly [RelationKeys]?: 'alert' | 'assignee' | 'assigner';
+  };
+  export type public_AlertEvents = {
+    actorUserId: FieldOutputTypes['public']['AlertEvents']['actorUserId'];
+    alertId: FieldOutputTypes['public']['AlertEvents']['alertId'];
+    createdAt: FieldOutputTypes['public']['AlertEvents']['createdAt'];
+    details: FieldOutputTypes['public']['AlertEvents']['details'];
+    eventType: FieldOutputTypes['public']['AlertEvents']['eventType'];
+    id: FieldOutputTypes['public']['AlertEvents']['id'];
+    actor: public_Users | null;
+    alert: public_Alerts;
+    readonly [RelationKeys]?: 'actor' | 'alert';
+  };
+  export type public_AlertNotifications = {
+    alertId: FieldOutputTypes['public']['AlertNotifications']['alertId'];
+    channel: FieldOutputTypes['public']['AlertNotifications']['channel'];
+    createdAt: FieldOutputTypes['public']['AlertNotifications']['createdAt'];
+    error: FieldOutputTypes['public']['AlertNotifications']['error'];
+    id: FieldOutputTypes['public']['AlertNotifications']['id'];
+    readAt: FieldOutputTypes['public']['AlertNotifications']['readAt'];
+    sentAt: FieldOutputTypes['public']['AlertNotifications']['sentAt'];
+    status: FieldOutputTypes['public']['AlertNotifications']['status'];
+    userId: FieldOutputTypes['public']['AlertNotifications']['userId'];
+    alert: public_Alerts;
+    user: public_Users;
+    readonly [RelationKeys]?: 'alert' | 'user';
+  };
+  export type public_AlertRules = {
+    category: FieldOutputTypes['public']['AlertRules']['category'];
+    condition: FieldOutputTypes['public']['AlertRules']['condition'];
+    configuration: FieldOutputTypes['public']['AlertRules']['configuration'];
+    createdAt: FieldOutputTypes['public']['AlertRules']['createdAt'];
+    createdByUserId: FieldOutputTypes['public']['AlertRules']['createdByUserId'];
+    deviceId: FieldOutputTypes['public']['AlertRules']['deviceId'];
+    enabled: FieldOutputTypes['public']['AlertRules']['enabled'];
+    id: FieldOutputTypes['public']['AlertRules']['id'];
+    name: FieldOutputTypes['public']['AlertRules']['name'];
+    parameterId: FieldOutputTypes['public']['AlertRules']['parameterId'];
+    severity: FieldOutputTypes['public']['AlertRules']['severity'];
+    threshold: FieldOutputTypes['public']['AlertRules']['threshold'];
+    updatedAt: FieldOutputTypes['public']['AlertRules']['updatedAt'];
+    alerts: public_Alerts[];
+    creator: public_Users | null;
+    device: public_Devices | null;
+    parameter: public_DeviceParameters | null;
+    readonly [RelationKeys]?: 'alerts' | 'creator' | 'device' | 'parameter';
+  };
+  export type public_Alerts = {
+    acknowledgedAt: FieldOutputTypes['public']['Alerts']['acknowledgedAt'];
+    acknowledgedByUserId: FieldOutputTypes['public']['Alerts']['acknowledgedByUserId'];
+    category: FieldOutputTypes['public']['Alerts']['category'];
+    connectionId: FieldOutputTypes['public']['Alerts']['connectionId'];
+    createdAt: FieldOutputTypes['public']['Alerts']['createdAt'];
+    deviceId: FieldOutputTypes['public']['Alerts']['deviceId'];
+    fingerprint: FieldOutputTypes['public']['Alerts']['fingerprint'];
+    firstSeenAt: FieldOutputTypes['public']['Alerts']['firstSeenAt'];
+    id: FieldOutputTypes['public']['Alerts']['id'];
+    lastSeenAt: FieldOutputTypes['public']['Alerts']['lastSeenAt'];
+    message: FieldOutputTypes['public']['Alerts']['message'];
+    occurrenceCount: FieldOutputTypes['public']['Alerts']['occurrenceCount'];
+    resolvedAt: FieldOutputTypes['public']['Alerts']['resolvedAt'];
+    resolvedByUserId: FieldOutputTypes['public']['Alerts']['resolvedByUserId'];
+    ruleId: FieldOutputTypes['public']['Alerts']['ruleId'];
+    severity: FieldOutputTypes['public']['Alerts']['severity'];
+    status: FieldOutputTypes['public']['Alerts']['status'];
+    title: FieldOutputTypes['public']['Alerts']['title'];
+    updatedAt: FieldOutputTypes['public']['Alerts']['updatedAt'];
+    acknowledger: public_Users | null;
+    assignments: public_AlertAssignments[];
+    connection: public_DeviceConnections | null;
+    device: public_Devices | null;
+    events: public_AlertEvents[];
+    notifications: public_AlertNotifications[];
+    resolver: public_Users | null;
+    rule: public_AlertRules | null;
+    readonly [RelationKeys]?:
+      | 'acknowledger'
+      | 'assignments'
+      | 'connection'
+      | 'device'
+      | 'events'
+      | 'notifications'
+      | 'resolver'
+      | 'rule';
+  };
+  export type public_ConnectionEvents = {
+    connectionId: FieldOutputTypes['public']['ConnectionEvents']['connectionId'];
+    createdAt: FieldOutputTypes['public']['ConnectionEvents']['createdAt'];
+    details: FieldOutputTypes['public']['ConnectionEvents']['details'];
+    eventType: FieldOutputTypes['public']['ConnectionEvents']['eventType'];
+    id: FieldOutputTypes['public']['ConnectionEvents']['id'];
+    message: FieldOutputTypes['public']['ConnectionEvents']['message'];
+    status: FieldOutputTypes['public']['ConnectionEvents']['status'];
+    connection: public_DeviceConnections;
+    readonly [RelationKeys]?: 'connection';
+  };
+  export type public_ConnectionSecrets = {
+    authenticationTag: FieldOutputTypes['public']['ConnectionSecrets']['authenticationTag'];
+    ciphertext: FieldOutputTypes['public']['ConnectionSecrets']['ciphertext'];
+    connectionId: FieldOutputTypes['public']['ConnectionSecrets']['connectionId'];
+    createdAt: FieldOutputTypes['public']['ConnectionSecrets']['createdAt'];
+    id: FieldOutputTypes['public']['ConnectionSecrets']['id'];
+    keyVersion: FieldOutputTypes['public']['ConnectionSecrets']['keyVersion'];
+    nonce: FieldOutputTypes['public']['ConnectionSecrets']['nonce'];
+    secretType: FieldOutputTypes['public']['ConnectionSecrets']['secretType'];
+    updatedAt: FieldOutputTypes['public']['ConnectionSecrets']['updatedAt'];
+    connection: public_DeviceConnections;
+    readonly [RelationKeys]?: 'connection';
+  };
+  export type public_DeviceConnections = {
+    connectionStatus: FieldOutputTypes['public']['DeviceConnections']['connectionStatus'];
+    createdAt: FieldOutputTypes['public']['DeviceConnections']['createdAt'];
+    deletedAt: FieldOutputTypes['public']['DeviceConnections']['deletedAt'];
+    deletedByUserId: FieldOutputTypes['public']['DeviceConnections']['deletedByUserId'];
+    deletionReason: FieldOutputTypes['public']['DeviceConnections']['deletionReason'];
+    deviceId: FieldOutputTypes['public']['DeviceConnections']['deviceId'];
+    enabled: FieldOutputTypes['public']['DeviceConnections']['enabled'];
+    id: FieldOutputTypes['public']['DeviceConnections']['id'];
+    lastAttemptAt: FieldOutputTypes['public']['DeviceConnections']['lastAttemptAt'];
+    lastConnectedAt: FieldOutputTypes['public']['DeviceConnections']['lastConnectedAt'];
+    lastError: FieldOutputTypes['public']['DeviceConnections']['lastError'];
+    name: FieldOutputTypes['public']['DeviceConnections']['name'];
+    protocol: FieldOutputTypes['public']['DeviceConnections']['protocol'];
+    retryCount: FieldOutputTypes['public']['DeviceConnections']['retryCount'];
+    updatedAt: FieldOutputTypes['public']['DeviceConnections']['updatedAt'];
+    alerts: public_Alerts[];
+    device: public_Devices;
+    events: public_ConnectionEvents[];
+    modbusConfiguration: public_ModbusConfigurations | null;
+    mqttConfiguration: public_MqttConfigurations | null;
+    parameterSources: public_DeviceParameterSources[];
+    rawTelemetry: public_TelemetryRaw[];
+    restConfiguration: public_RestApiConfigurations | null;
+    secrets: public_ConnectionSecrets[];
+    telemetry: public_DeviceTelemetry[];
+    readonly [RelationKeys]?:
+      | 'alerts'
+      | 'device'
+      | 'events'
+      | 'modbusConfiguration'
+      | 'mqttConfiguration'
+      | 'parameterSources'
+      | 'rawTelemetry'
+      | 'restConfiguration'
+      | 'secrets'
+      | 'telemetry';
+  };
+  export type public_DeviceParameterSources = {
+    connectionId: FieldOutputTypes['public']['DeviceParameterSources']['connectionId'];
+    createdAt: FieldOutputTypes['public']['DeviceParameterSources']['createdAt'];
+    enabled: FieldOutputTypes['public']['DeviceParameterSources']['enabled'];
+    externalKey: FieldOutputTypes['public']['DeviceParameterSources']['externalKey'];
+    id: FieldOutputTypes['public']['DeviceParameterSources']['id'];
+    isPrimary: FieldOutputTypes['public']['DeviceParameterSources']['isPrimary'];
+    parameterId: FieldOutputTypes['public']['DeviceParameterSources']['parameterId'];
+    priority: FieldOutputTypes['public']['DeviceParameterSources']['priority'];
+    sourceType: FieldOutputTypes['public']['DeviceParameterSources']['sourceType'];
+    connection: public_DeviceConnections;
+    modbusMapping: public_ModbusParameterMappings[];
+    mqttMapping: public_MqttParameterMappings | null;
+    parameter: public_DeviceParameters;
+    rawTelemetry: public_TelemetryRaw[];
+    restMapping: public_RestApiParameterMappings | null;
+    telemetry: public_DeviceTelemetry[];
+    readonly [RelationKeys]?:
+      | 'connection'
+      | 'modbusMapping'
+      | 'mqttMapping'
+      | 'parameter'
+      | 'rawTelemetry'
+      | 'restMapping'
+      | 'telemetry';
+  };
+  export type public_DeviceParameterStates = {
+    booleanValue: FieldOutputTypes['public']['DeviceParameterStates']['booleanValue'];
+    deviceId: FieldOutputTypes['public']['DeviceParameterStates']['deviceId'];
+    id: FieldOutputTypes['public']['DeviceParameterStates']['id'];
+    numericValue: FieldOutputTypes['public']['DeviceParameterStates']['numericValue'];
+    parameterId: FieldOutputTypes['public']['DeviceParameterStates']['parameterId'];
+    quality: FieldOutputTypes['public']['DeviceParameterStates']['quality'];
+    recordedAt: FieldOutputTypes['public']['DeviceParameterStates']['recordedAt'];
+    stringValue: FieldOutputTypes['public']['DeviceParameterStates']['stringValue'];
+    updatedAt: FieldOutputTypes['public']['DeviceParameterStates']['updatedAt'];
+    device: public_Devices;
+    parameter: public_DeviceParameters;
+    readonly [RelationKeys]?: 'device' | 'parameter';
+  };
+  export type public_DeviceParameters = {
+    code: FieldOutputTypes['public']['DeviceParameters']['code'];
+    createdAt: FieldOutputTypes['public']['DeviceParameters']['createdAt'];
+    dataType: FieldOutputTypes['public']['DeviceParameters']['dataType'];
+    description: FieldOutputTypes['public']['DeviceParameters']['description'];
+    deviceId: FieldOutputTypes['public']['DeviceParameters']['deviceId'];
+    enabled: FieldOutputTypes['public']['DeviceParameters']['enabled'];
+    id: FieldOutputTypes['public']['DeviceParameters']['id'];
+    name: FieldOutputTypes['public']['DeviceParameters']['name'];
+    unit: FieldOutputTypes['public']['DeviceParameters']['unit'];
+    updatedAt: FieldOutputTypes['public']['DeviceParameters']['updatedAt'];
+    alertRules: public_AlertRules[];
+    device: public_Devices;
+    sources: public_DeviceParameterSources[];
+    state: public_DeviceParameterStates | null;
+    telemetry: public_DeviceTelemetry[];
+    readonly [RelationKeys]?: 'alertRules' | 'device' | 'sources' | 'state' | 'telemetry';
+  };
+  export type public_DeviceTelemetry = {
+    booleanValue: FieldOutputTypes['public']['DeviceTelemetry']['booleanValue'];
+    connectionId: FieldOutputTypes['public']['DeviceTelemetry']['connectionId'];
+    createdAt: FieldOutputTypes['public']['DeviceTelemetry']['createdAt'];
+    deviceId: FieldOutputTypes['public']['DeviceTelemetry']['deviceId'];
+    id: FieldOutputTypes['public']['DeviceTelemetry']['id'];
+    numericValue: FieldOutputTypes['public']['DeviceTelemetry']['numericValue'];
+    parameterId: FieldOutputTypes['public']['DeviceTelemetry']['parameterId'];
+    quality: FieldOutputTypes['public']['DeviceTelemetry']['quality'];
+    recordedAt: FieldOutputTypes['public']['DeviceTelemetry']['recordedAt'];
+    sourceId: FieldOutputTypes['public']['DeviceTelemetry']['sourceId'];
+    stringValue: FieldOutputTypes['public']['DeviceTelemetry']['stringValue'];
+    connection: public_DeviceConnections | null;
+    device: public_Devices;
+    parameter: public_DeviceParameters;
+    source: public_DeviceParameterSources | null;
+    readonly [RelationKeys]?: 'connection' | 'device' | 'parameter' | 'source';
+  };
   export type public_Devices = {
     createdAt: FieldOutputTypes['public']['Devices']['createdAt'];
     description: FieldOutputTypes['public']['Devices']['description'];
     deviceKey: FieldOutputTypes['public']['Devices']['deviceKey'];
     deviceType: FieldOutputTypes['public']['Devices']['deviceType'];
     id: FieldOutputTypes['public']['Devices']['id'];
+    location: FieldOutputTypes['public']['Devices']['location'];
+    manufacturer: FieldOutputTypes['public']['Devices']['manufacturer'];
+    model: FieldOutputTypes['public']['Devices']['model'];
     name: FieldOutputTypes['public']['Devices']['name'];
     ownerUserId: FieldOutputTypes['public']['Devices']['ownerUserId'];
     status: FieldOutputTypes['public']['Devices']['status'];
     updatedAt: FieldOutputTypes['public']['Devices']['updatedAt'];
-    owner: public_Users | null;
-    readonly [RelationKeys]?: 'owner';
+    alertRules: public_AlertRules[];
+    alerts: public_Alerts[];
+    connections: public_DeviceConnections[];
+    ownerUser: public_Users | null;
+    parameterStates: public_DeviceParameterStates[];
+    parameters: public_DeviceParameters[];
+    rawTelemetry: public_TelemetryRaw[];
+    telemetry: public_DeviceTelemetry[];
+    readonly [RelationKeys]?:
+      | 'alertRules'
+      | 'alerts'
+      | 'connections'
+      | 'ownerUser'
+      | 'parameterStates'
+      | 'parameters'
+      | 'rawTelemetry'
+      | 'telemetry';
+  };
+  export type public_ModbusConfigurations = {
+    baudRate: FieldOutputTypes['public']['ModbusConfigurations']['baudRate'];
+    byteOrder: FieldOutputTypes['public']['ModbusConfigurations']['byteOrder'];
+    connectionId: FieldOutputTypes['public']['ModbusConfigurations']['connectionId'];
+    createdAt: FieldOutputTypes['public']['ModbusConfigurations']['createdAt'];
+    dataBits: FieldOutputTypes['public']['ModbusConfigurations']['dataBits'];
+    host: FieldOutputTypes['public']['ModbusConfigurations']['host'];
+    id: FieldOutputTypes['public']['ModbusConfigurations']['id'];
+    parity: FieldOutputTypes['public']['ModbusConfigurations']['parity'];
+    port: FieldOutputTypes['public']['ModbusConfigurations']['port'];
+    serialPort: FieldOutputTypes['public']['ModbusConfigurations']['serialPort'];
+    stopBits: FieldOutputTypes['public']['ModbusConfigurations']['stopBits'];
+    timeoutMs: FieldOutputTypes['public']['ModbusConfigurations']['timeoutMs'];
+    transport: FieldOutputTypes['public']['ModbusConfigurations']['transport'];
+    unitId: FieldOutputTypes['public']['ModbusConfigurations']['unitId'];
+    updatedAt: FieldOutputTypes['public']['ModbusConfigurations']['updatedAt'];
+    connection: public_DeviceConnections;
+    mappings: public_ModbusRegisterMappings[];
+    readonly [RelationKeys]?: 'connection' | 'mappings';
+  };
+  export type public_ModbusParameterMappings = {
+    createdAt: FieldOutputTypes['public']['ModbusParameterMappings']['createdAt'];
+    id: FieldOutputTypes['public']['ModbusParameterMappings']['id'];
+    registerMappingId: FieldOutputTypes['public']['ModbusParameterMappings']['registerMappingId'];
+    sourceId: FieldOutputTypes['public']['ModbusParameterMappings']['sourceId'];
+    registerMapping: public_ModbusRegisterMappings;
+    source: public_DeviceParameterSources;
+    readonly [RelationKeys]?: 'registerMapping' | 'source';
+  };
+  export type public_ModbusRegisterMappings = {
+    address: FieldOutputTypes['public']['ModbusRegisterMappings']['address'];
+    configurationId: FieldOutputTypes['public']['ModbusRegisterMappings']['configurationId'];
+    createdAt: FieldOutputTypes['public']['ModbusRegisterMappings']['createdAt'];
+    dataType: FieldOutputTypes['public']['ModbusRegisterMappings']['dataType'];
+    enabled: FieldOutputTypes['public']['ModbusRegisterMappings']['enabled'];
+    functionCode: FieldOutputTypes['public']['ModbusRegisterMappings']['functionCode'];
+    id: FieldOutputTypes['public']['ModbusRegisterMappings']['id'];
+    name: FieldOutputTypes['public']['ModbusRegisterMappings']['name'];
+    pollingIntervalMs: FieldOutputTypes['public']['ModbusRegisterMappings']['pollingIntervalMs'];
+    registerCount: FieldOutputTypes['public']['ModbusRegisterMappings']['registerCount'];
+    scale: FieldOutputTypes['public']['ModbusRegisterMappings']['scale'];
+    valueOffset: FieldOutputTypes['public']['ModbusRegisterMappings']['valueOffset'];
+    configuration: public_ModbusConfigurations;
+    mappings: public_ModbusParameterMappings[];
+    readonly [RelationKeys]?: 'configuration' | 'mappings';
+  };
+  export type public_MqttConfigurations = {
+    brokerHost: FieldOutputTypes['public']['MqttConfigurations']['brokerHost'];
+    brokerPort: FieldOutputTypes['public']['MqttConfigurations']['brokerPort'];
+    cleanSession: FieldOutputTypes['public']['MqttConfigurations']['cleanSession'];
+    clientId: FieldOutputTypes['public']['MqttConfigurations']['clientId'];
+    connectionId: FieldOutputTypes['public']['MqttConfigurations']['connectionId'];
+    createdAt: FieldOutputTypes['public']['MqttConfigurations']['createdAt'];
+    id: FieldOutputTypes['public']['MqttConfigurations']['id'];
+    keepAliveSeconds: FieldOutputTypes['public']['MqttConfigurations']['keepAliveSeconds'];
+    protocolVersion: FieldOutputTypes['public']['MqttConfigurations']['protocolVersion'];
+    tlsEnabled: FieldOutputTypes['public']['MqttConfigurations']['tlsEnabled'];
+    updatedAt: FieldOutputTypes['public']['MqttConfigurations']['updatedAt'];
+    connection: public_DeviceConnections;
+    topics: public_MqttTopics[];
+    readonly [RelationKeys]?: 'connection' | 'topics';
+  };
+  export type public_MqttParameterMappings = {
+    createdAt: FieldOutputTypes['public']['MqttParameterMappings']['createdAt'];
+    id: FieldOutputTypes['public']['MqttParameterMappings']['id'];
+    jsonPath: FieldOutputTypes['public']['MqttParameterMappings']['jsonPath'];
+    sourceId: FieldOutputTypes['public']['MqttParameterMappings']['sourceId'];
+    topicId: FieldOutputTypes['public']['MqttParameterMappings']['topicId'];
+    valueField: FieldOutputTypes['public']['MqttParameterMappings']['valueField'];
+    source: public_DeviceParameterSources;
+    topic: public_MqttTopics;
+    readonly [RelationKeys]?: 'source' | 'topic';
+  };
+  export type public_MqttTopics = {
+    configurationId: FieldOutputTypes['public']['MqttTopics']['configurationId'];
+    createdAt: FieldOutputTypes['public']['MqttTopics']['createdAt'];
+    direction: FieldOutputTypes['public']['MqttTopics']['direction'];
+    enabled: FieldOutputTypes['public']['MqttTopics']['enabled'];
+    id: FieldOutputTypes['public']['MqttTopics']['id'];
+    payloadFormat: FieldOutputTypes['public']['MqttTopics']['payloadFormat'];
+    qos: FieldOutputTypes['public']['MqttTopics']['qos'];
+    topic: FieldOutputTypes['public']['MqttTopics']['topic'];
+    configuration: public_MqttConfigurations;
+    mappings: public_MqttParameterMappings[];
+    readonly [RelationKeys]?: 'configuration' | 'mappings';
   };
   export type public_PermissionAuditLogs = {
     action: FieldOutputTypes['public']['PermissionAuditLogs']['action'];
@@ -337,6 +672,63 @@ export namespace Models {
     userPermissions: public_UserPermissions[];
     readonly [RelationKeys]?: 'userPermissions';
   };
+  export type public_RestApiConfigurations = {
+    authType: FieldOutputTypes['public']['RestApiConfigurations']['authType'];
+    baseUrl: FieldOutputTypes['public']['RestApiConfigurations']['baseUrl'];
+    connectionId: FieldOutputTypes['public']['RestApiConfigurations']['connectionId'];
+    createdAt: FieldOutputTypes['public']['RestApiConfigurations']['createdAt'];
+    defaultHeaders: FieldOutputTypes['public']['RestApiConfigurations']['defaultHeaders'];
+    id: FieldOutputTypes['public']['RestApiConfigurations']['id'];
+    timeoutMs: FieldOutputTypes['public']['RestApiConfigurations']['timeoutMs'];
+    updatedAt: FieldOutputTypes['public']['RestApiConfigurations']['updatedAt'];
+    verifyTls: FieldOutputTypes['public']['RestApiConfigurations']['verifyTls'];
+    connection: public_DeviceConnections;
+    endpoints: public_RestApiEndpoints[];
+    readonly [RelationKeys]?: 'connection' | 'endpoints';
+  };
+  export type public_RestApiEndpoints = {
+    configurationId: FieldOutputTypes['public']['RestApiEndpoints']['configurationId'];
+    createdAt: FieldOutputTypes['public']['RestApiEndpoints']['createdAt'];
+    enabled: FieldOutputTypes['public']['RestApiEndpoints']['enabled'];
+    id: FieldOutputTypes['public']['RestApiEndpoints']['id'];
+    method: FieldOutputTypes['public']['RestApiEndpoints']['method'];
+    name: FieldOutputTypes['public']['RestApiEndpoints']['name'];
+    path: FieldOutputTypes['public']['RestApiEndpoints']['path'];
+    pollingIntervalMs: FieldOutputTypes['public']['RestApiEndpoints']['pollingIntervalMs'];
+    queryParameters: FieldOutputTypes['public']['RestApiEndpoints']['queryParameters'];
+    requestBody: FieldOutputTypes['public']['RestApiEndpoints']['requestBody'];
+    requestHeaders: FieldOutputTypes['public']['RestApiEndpoints']['requestHeaders'];
+    responseFormat: FieldOutputTypes['public']['RestApiEndpoints']['responseFormat'];
+    responsePath: FieldOutputTypes['public']['RestApiEndpoints']['responsePath'];
+    updatedAt: FieldOutputTypes['public']['RestApiEndpoints']['updatedAt'];
+    configuration: public_RestApiConfigurations;
+    mappings: public_RestApiParameterMappings[];
+    readonly [RelationKeys]?: 'configuration' | 'mappings';
+  };
+  export type public_RestApiParameterMappings = {
+    createdAt: FieldOutputTypes['public']['RestApiParameterMappings']['createdAt'];
+    endpointId: FieldOutputTypes['public']['RestApiParameterMappings']['endpointId'];
+    id: FieldOutputTypes['public']['RestApiParameterMappings']['id'];
+    jsonPath: FieldOutputTypes['public']['RestApiParameterMappings']['jsonPath'];
+    sourceId: FieldOutputTypes['public']['RestApiParameterMappings']['sourceId'];
+    valueTransform: FieldOutputTypes['public']['RestApiParameterMappings']['valueTransform'];
+    endpoint: public_RestApiEndpoints;
+    source: public_DeviceParameterSources;
+    readonly [RelationKeys]?: 'endpoint' | 'source';
+  };
+  export type public_TelemetryRaw = {
+    connectionId: FieldOutputTypes['public']['TelemetryRaw']['connectionId'];
+    deviceId: FieldOutputTypes['public']['TelemetryRaw']['deviceId'];
+    id: FieldOutputTypes['public']['TelemetryRaw']['id'];
+    payload: FieldOutputTypes['public']['TelemetryRaw']['payload'];
+    payloadFormat: FieldOutputTypes['public']['TelemetryRaw']['payloadFormat'];
+    receivedAt: FieldOutputTypes['public']['TelemetryRaw']['receivedAt'];
+    sourceId: FieldOutputTypes['public']['TelemetryRaw']['sourceId'];
+    connection: public_DeviceConnections;
+    device: public_Devices;
+    source: public_DeviceParameterSources | null;
+    readonly [RelationKeys]?: 'connection' | 'device' | 'source';
+  };
   export type public_UserActivityLogs = {
     action: FieldOutputTypes['public']['UserActivityLogs']['action'];
     createdAt: FieldOutputTypes['public']['UserActivityLogs']['createdAt'];
@@ -352,10 +744,10 @@ export namespace Models {
     grantedBy: FieldOutputTypes['public']['UserPermissions']['grantedBy'];
     permissionId: FieldOutputTypes['public']['UserPermissions']['permissionId'];
     userId: FieldOutputTypes['public']['UserPermissions']['userId'];
+    grantor: public_Users | null;
     permission: public_Permissions;
     user: public_Users;
-    users: public_Users | null;
-    readonly [RelationKeys]?: 'permission' | 'user' | 'users';
+    readonly [RelationKeys]?: 'grantor' | 'permission' | 'user';
   };
   export type public_Users = {
     createdAt: FieldOutputTypes['public']['Users']['createdAt'];
@@ -364,27 +756,63 @@ export namespace Models {
     name: FieldOutputTypes['public']['Users']['name'];
     passwordHash: FieldOutputTypes['public']['Users']['passwordHash'];
     role: FieldOutputTypes['public']['Users']['role'];
-    activityLogs: public_UserActivityLogs[];
+    acknowledgedAlerts: public_Alerts[];
+    alertAssignments: public_AlertAssignments[];
+    alertEvents: public_AlertEvents[];
+    alertNotifications: public_AlertNotifications[];
+    assignedAlerts: public_AlertAssignments[];
+    createdAlertRules: public_AlertRules[];
     devices: public_Devices[];
-    permissionAuditLogs: public_PermissionAuditLogs[];
-    permissionAuditLogsPermissionAuditLogs: public_PermissionAuditLogs[];
+    grantedPermissions: public_UserPermissions[];
+    permissionAuditActor: public_PermissionAuditLogs[];
+    permissionAuditTarget: public_PermissionAuditLogs[];
+    resolvedAlerts: public_Alerts[];
+    userActivityLogs: public_UserActivityLogs[];
     userPermissions: public_UserPermissions[];
-    userPermissionsUserPermissions: public_UserPermissions[];
     readonly [RelationKeys]?:
-      | 'activityLogs'
+      | 'acknowledgedAlerts'
+      | 'alertAssignments'
+      | 'alertEvents'
+      | 'alertNotifications'
+      | 'assignedAlerts'
+      | 'createdAlertRules'
       | 'devices'
-      | 'permissionAuditLogs'
-      | 'permissionAuditLogsPermissionAuditLogs'
-      | 'userPermissions'
-      | 'userPermissionsUserPermissions';
+      | 'grantedPermissions'
+      | 'permissionAuditActor'
+      | 'permissionAuditTarget'
+      | 'resolvedAlerts'
+      | 'userActivityLogs'
+      | 'userPermissions';
   };
 }
 
 export declare const models: {
   public: {
+    AlertAssignments: Models.public_AlertAssignments;
+    AlertEvents: Models.public_AlertEvents;
+    AlertNotifications: Models.public_AlertNotifications;
+    AlertRules: Models.public_AlertRules;
+    Alerts: Models.public_Alerts;
+    ConnectionEvents: Models.public_ConnectionEvents;
+    ConnectionSecrets: Models.public_ConnectionSecrets;
+    DeviceConnections: Models.public_DeviceConnections;
+    DeviceParameterSources: Models.public_DeviceParameterSources;
+    DeviceParameterStates: Models.public_DeviceParameterStates;
+    DeviceParameters: Models.public_DeviceParameters;
+    DeviceTelemetry: Models.public_DeviceTelemetry;
     Devices: Models.public_Devices;
+    ModbusConfigurations: Models.public_ModbusConfigurations;
+    ModbusParameterMappings: Models.public_ModbusParameterMappings;
+    ModbusRegisterMappings: Models.public_ModbusRegisterMappings;
+    MqttConfigurations: Models.public_MqttConfigurations;
+    MqttParameterMappings: Models.public_MqttParameterMappings;
+    MqttTopics: Models.public_MqttTopics;
     PermissionAuditLogs: Models.public_PermissionAuditLogs;
     Permissions: Models.public_Permissions;
+    RestApiConfigurations: Models.public_RestApiConfigurations;
+    RestApiEndpoints: Models.public_RestApiEndpoints;
+    RestApiParameterMappings: Models.public_RestApiParameterMappings;
+    TelemetryRaw: Models.public_TelemetryRaw;
     UserActivityLogs: Models.public_UserActivityLogs;
     UserPermissions: Models.public_UserPermissions;
     Users: Models.public_Users;
@@ -409,6 +837,1629 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly alert_assignments: {
+              columns: {
+                readonly alert_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly assigned_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly assigned_by_user_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                {
+                  readonly columns: readonly ['alert_id', 'user_id'];
+                  readonly name: 'alert_assignments_alert_user_key';
+                },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'alert_assignments_alert_id_idx_331211af';
+                  readonly prefix: 'alert_assignments_alert_id_idx';
+                  readonly columns: readonly ['alert_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'alert_assignments_assigned_by_idx_d0f852df';
+                  readonly prefix: 'alert_assignments_assigned_by_idx';
+                  readonly columns: readonly ['assigned_by_user_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'alert_assignments_user_id_idx_6c952402';
+                  readonly prefix: 'alert_assignments_user_id_idx';
+                  readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alert_assignments';
+                    readonly columns: readonly ['alert_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alerts';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'alert_assignments_alert_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alert_assignments';
+                    readonly columns: readonly ['user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'alert_assignments_user_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alert_assignments';
+                    readonly columns: readonly ['assigned_by_user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'alert_assignments_assigned_by_user_id_fkey';
+                },
+              ];
+            };
+            readonly alert_events: {
+              columns: {
+                readonly actor_user_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly alert_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly details: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly event_type: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 40 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'alert_events_actor_user_id_idx_c46ca325';
+                  readonly prefix: 'alert_events_actor_user_id_idx';
+                  readonly columns: readonly ['actor_user_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'alert_events_alert_created_idx_a5845fd3';
+                  readonly prefix: 'alert_events_alert_created_idx';
+                  readonly columns: readonly ['alert_id', 'created_at'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'alert_events_alert_id_idx_331211af';
+                  readonly prefix: 'alert_events_alert_id_idx';
+                  readonly columns: readonly ['alert_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alert_events';
+                    readonly columns: readonly ['alert_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alerts';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'alert_events_alert_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alert_events';
+                    readonly columns: readonly ['actor_user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'alert_events_actor_user_id_fkey';
+                },
+              ];
+            };
+            readonly alert_notifications: {
+              columns: {
+                readonly alert_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly channel: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly error: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly read_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly sent_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'PENDING'>;
+                  };
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'alert_notifications_alert_id_idx_331211af';
+                  readonly prefix: 'alert_notifications_alert_id_idx';
+                  readonly columns: readonly ['alert_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'alert_notifications_user_id_idx_6c952402';
+                  readonly prefix: 'alert_notifications_user_id_idx';
+                  readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'alert_notifications_user_status_idx_ad5e5afd';
+                  readonly prefix: 'alert_notifications_user_status_idx';
+                  readonly columns: readonly ['user_id', 'status'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alert_notifications';
+                    readonly columns: readonly ['alert_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alerts';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'alert_notifications_alert_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alert_notifications';
+                    readonly columns: readonly ['user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'alert_notifications_user_id_fkey';
+                },
+              ];
+            };
+            readonly alert_rules: {
+              columns: {
+                readonly category: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 30 };
+                  readonly many: false;
+                };
+                readonly condition: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 30 };
+                  readonly many: false;
+                };
+                readonly configuration: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly created_by_user_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly device_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly enabled: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 120 };
+                  readonly many: false;
+                };
+                readonly parameter_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly severity: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly threshold: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'alert_rules_creator_user_id_idx_764eade2';
+                  readonly prefix: 'alert_rules_creator_user_id_idx';
+                  readonly columns: readonly ['created_by_user_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'alert_rules_device_id_idx_8f329912';
+                  readonly prefix: 'alert_rules_device_id_idx';
+                  readonly columns: readonly ['device_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'alert_rules_parameter_id_idx_9bace73b';
+                  readonly prefix: 'alert_rules_parameter_id_idx';
+                  readonly columns: readonly ['parameter_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alert_rules';
+                    readonly columns: readonly ['device_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'devices';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'alert_rules_device_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alert_rules';
+                    readonly columns: readonly ['parameter_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_parameters';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'alert_rules_parameter_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alert_rules';
+                    readonly columns: readonly ['created_by_user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'alert_rules_creator_user_id_fkey';
+                },
+              ];
+            };
+            readonly alerts: {
+              columns: {
+                readonly acknowledged_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly acknowledged_by_user_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly category: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 30 };
+                  readonly many: false;
+                };
+                readonly connection_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly device_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly fingerprint: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 255 };
+                  readonly many: false;
+                };
+                readonly first_seen_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly last_seen_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly message: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly occurrence_count: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 1>;
+                  };
+                  readonly many: false;
+                };
+                readonly resolved_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly resolved_by_user_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly rule_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly severity: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'ACTIVE'>;
+                  };
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly title: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 180 };
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                {
+                  readonly columns: readonly ['fingerprint'];
+                  readonly name: 'alerts_fingerprint_key';
+                },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'alerts_acknowledged_by_idx_533f4958';
+                  readonly prefix: 'alerts_acknowledged_by_idx';
+                  readonly columns: readonly ['acknowledged_by_user_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'alerts_connection_id_idx_6326007a';
+                  readonly prefix: 'alerts_connection_id_idx';
+                  readonly columns: readonly ['connection_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'alerts_device_id_idx_8f329912';
+                  readonly prefix: 'alerts_device_id_idx';
+                  readonly columns: readonly ['device_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'alerts_device_last_seen_idx_443149af';
+                  readonly prefix: 'alerts_device_last_seen_idx';
+                  readonly columns: readonly ['device_id', 'last_seen_at'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'alerts_resolved_by_idx_c409382f';
+                  readonly prefix: 'alerts_resolved_by_idx';
+                  readonly columns: readonly ['resolved_by_user_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'alerts_rule_id_idx_ca14ef35';
+                  readonly prefix: 'alerts_rule_id_idx';
+                  readonly columns: readonly ['rule_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'alerts_status_severity_idx_93ebab5d';
+                  readonly prefix: 'alerts_status_severity_idx';
+                  readonly columns: readonly ['status', 'severity'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alerts';
+                    readonly columns: readonly ['rule_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alert_rules';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'alerts_rule_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alerts';
+                    readonly columns: readonly ['device_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'devices';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'alerts_device_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alerts';
+                    readonly columns: readonly ['connection_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_connections';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'alerts_connection_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alerts';
+                    readonly columns: readonly ['acknowledged_by_user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'alerts_acknowledged_by_user_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'alerts';
+                    readonly columns: readonly ['resolved_by_user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'alerts_resolved_by_user_id_fkey';
+                },
+              ];
+            };
+            readonly connection_events: {
+              columns: {
+                readonly connection_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly details: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly event_type: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 40 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly message: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'connection_events_connection_created_idx_443a6920';
+                  readonly prefix: 'connection_events_connection_created_idx';
+                  readonly columns: readonly ['connection_id', 'created_at'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'connection_events_connection_id_idx_6326007a';
+                  readonly prefix: 'connection_events_connection_id_idx';
+                  readonly columns: readonly ['connection_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'connection_events';
+                    readonly columns: readonly ['connection_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_connections';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'connection_events_connection_id_fkey';
+                },
+              ];
+            };
+            readonly connection_secrets: {
+              columns: {
+                readonly authentication_tag: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly ciphertext: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly connection_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly key_version: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly nonce: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly secret_type: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 40 };
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                {
+                  readonly columns: readonly ['connection_id', 'secret_type'];
+                  readonly name: 'connection_secrets_connection_type_key';
+                },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'connection_secrets_connection_id_idx_6326007a';
+                  readonly prefix: 'connection_secrets_connection_id_idx';
+                  readonly columns: readonly ['connection_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'connection_secrets';
+                    readonly columns: readonly ['connection_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_connections';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'connection_secrets_connection_id_fkey';
+                },
+              ];
+            };
+            readonly device_connections: {
+              columns: {
+                readonly connection_status: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'unknown'>;
+                  };
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly deleted_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly deleted_by_user_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly deletion_reason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly device_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly enabled: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly last_attempt_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly last_connected_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly last_error: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 120 };
+                  readonly many: false;
+                };
+                readonly protocol: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 30 };
+                  readonly many: false;
+                };
+                readonly retry_count: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'device_connections_deleted_at_idx_4179a3b2';
+                  readonly prefix: 'device_connections_deleted_at_idx';
+                  readonly columns: readonly ['deleted_at'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'device_connections_device_id_idx_8f329912';
+                  readonly prefix: 'device_connections_device_id_idx';
+                  readonly columns: readonly ['device_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'device_connections_protocol_idx_ccac2c0a';
+                  readonly prefix: 'device_connections_protocol_idx';
+                  readonly columns: readonly ['protocol'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'device_connections_status_idx_c89d8ede';
+                  readonly prefix: 'device_connections_status_idx';
+                  readonly columns: readonly ['connection_status'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_connections';
+                    readonly columns: readonly ['device_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'devices';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'device_connections_device_id_fkey';
+                },
+              ];
+            };
+            readonly device_parameter_sources: {
+              columns: {
+                readonly connection_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly enabled: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly external_key: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly is_primary: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly parameter_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly priority: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 1>;
+                  };
+                  readonly many: false;
+                };
+                readonly source_type: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 30 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                {
+                  readonly columns: readonly ['parameter_id', 'connection_id'];
+                  readonly name: 'parameter_sources_parameter_connection_key';
+                },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'device_parameter_sources_parameter_id_idx_9bace73b';
+                  readonly prefix: 'device_parameter_sources_parameter_id_idx';
+                  readonly columns: readonly ['parameter_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'parameter_sources_connection_id_idx_6326007a';
+                  readonly prefix: 'parameter_sources_connection_id_idx';
+                  readonly columns: readonly ['connection_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'parameter_sources_priority_idx_46bc21cc';
+                  readonly prefix: 'parameter_sources_priority_idx';
+                  readonly columns: readonly ['parameter_id', 'priority'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_parameter_sources';
+                    readonly columns: readonly ['parameter_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_parameters';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'parameter_sources_parameter_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_parameter_sources';
+                    readonly columns: readonly ['connection_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_connections';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'parameter_sources_connection_id_fkey';
+                },
+              ];
+            };
+            readonly device_parameter_states: {
+              columns: {
+                readonly boolean_value: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly device_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly numeric_value: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly parameter_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly quality: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'unknown'>;
+                  };
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly recorded_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly string_value: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['parameter_id'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'parameter_states_device_id_idx_8f329912';
+                  readonly prefix: 'parameter_states_device_id_idx';
+                  readonly columns: readonly ['device_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_parameter_states';
+                    readonly columns: readonly ['device_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'devices';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'parameter_states_device_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_parameter_states';
+                    readonly columns: readonly ['parameter_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_parameters';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'parameter_states_parameter_id_fkey';
+                },
+              ];
+            };
+            readonly device_parameters: {
+              columns: {
+                readonly code: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 100 };
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly data_type: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 30 };
+                  readonly many: false;
+                };
+                readonly description: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly device_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly enabled: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 120 };
+                  readonly many: false;
+                };
+                readonly unit: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 30 };
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                {
+                  readonly columns: readonly ['device_id', 'code'];
+                  readonly name: 'device_parameters_device_code_key';
+                },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'device_parameters_device_id_idx_8f329912';
+                  readonly prefix: 'device_parameters_device_id_idx';
+                  readonly columns: readonly ['device_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_parameters';
+                    readonly columns: readonly ['device_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'devices';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'device_parameters_device_id_fkey';
+                },
+              ];
+            };
+            readonly device_telemetry: {
+              columns: {
+                readonly boolean_value: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly connection_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly device_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly numeric_value: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly parameter_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly quality: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'good'>;
+                  };
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly recorded_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly source_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly string_value: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'device_telemetry_connection_id_idx_6326007a';
+                  readonly prefix: 'device_telemetry_connection_id_idx';
+                  readonly columns: readonly ['connection_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'device_telemetry_device_id_idx_8f329912';
+                  readonly prefix: 'device_telemetry_device_id_idx';
+                  readonly columns: readonly ['device_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'device_telemetry_device_recorded_idx_c1f79609';
+                  readonly prefix: 'device_telemetry_device_recorded_idx';
+                  readonly columns: readonly ['device_id', 'recorded_at'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'device_telemetry_parameter_id_idx_9bace73b';
+                  readonly prefix: 'device_telemetry_parameter_id_idx';
+                  readonly columns: readonly ['parameter_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'device_telemetry_parameter_recorded_idx_f3c674c9';
+                  readonly prefix: 'device_telemetry_parameter_recorded_idx';
+                  readonly columns: readonly ['parameter_id', 'recorded_at'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'device_telemetry_source_id_idx_b2d19e21';
+                  readonly prefix: 'device_telemetry_source_id_idx';
+                  readonly columns: readonly ['source_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_telemetry';
+                    readonly columns: readonly ['device_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'devices';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'device_telemetry_device_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_telemetry';
+                    readonly columns: readonly ['parameter_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_parameters';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'device_telemetry_parameter_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_telemetry';
+                    readonly columns: readonly ['connection_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_connections';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'device_telemetry_connection_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_telemetry';
+                    readonly columns: readonly ['source_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_parameter_sources';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'device_telemetry_source_id_fkey';
+                },
+              ];
+            };
             readonly devices: {
               columns: {
                 readonly created_at: {
@@ -449,6 +2500,27 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly location: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 255 };
+                  readonly many: false;
+                };
+                readonly manufacturer: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 120 };
+                  readonly many: false;
+                };
+                readonly model: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 120 };
+                  readonly many: false;
+                };
                 readonly name: {
                   readonly dataType: 'pg/varchar';
                   readonly codecId: 'sql/varchar@1';
@@ -482,8 +2554,13 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
               };
-              primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['device_key'] }];
+              primaryKey: { readonly columns: readonly ['id']; readonly name: 'devices_pkey' };
+              uniques: readonly [
+                {
+                  readonly columns: readonly ['device_key'];
+                  readonly name: 'devices_device_key_key';
+                },
+              ];
               indexes: readonly [
                 {
                   readonly name: 'devices_owner_user_id_idx_89229f56';
@@ -510,6 +2587,657 @@ type ContractBase = Omit<
                     readonly tableName: 'users';
                     readonly columns: readonly ['id'];
                   };
+                  readonly name: 'devices_owner_user_id_fkey';
+                },
+              ];
+            };
+            readonly modbus_configurations: {
+              columns: {
+                readonly baud_rate: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly byte_order: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'ABCD'>;
+                  };
+                  readonly typeParams: { readonly length: 10 };
+                  readonly many: false;
+                };
+                readonly connection_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly data_bits: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly host: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly parity: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 10 };
+                  readonly many: false;
+                };
+                readonly port: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly serial_port: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly stop_bits: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly timeout_ms: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 3000>;
+                  };
+                  readonly many: false;
+                };
+                readonly transport: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 10 };
+                  readonly many: false;
+                };
+                readonly unit_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 1>;
+                  };
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['connection_id'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'modbus_configurations';
+                    readonly columns: readonly ['connection_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_connections';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'modbus_configurations_connection_id_fkey';
+                },
+              ];
+            };
+            readonly modbus_parameter_mappings: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly register_mapping_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly source_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                {
+                  readonly columns: readonly ['source_id', 'register_mapping_id'];
+                  readonly name: 'modbus_parameter_mappings_source_register_key';
+                },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'modbus_parameter_mappings_register_id_idx_0a94c78f';
+                  readonly prefix: 'modbus_parameter_mappings_register_id_idx';
+                  readonly columns: readonly ['register_mapping_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'modbus_parameter_mappings_source_id_idx_b2d19e21';
+                  readonly prefix: 'modbus_parameter_mappings_source_id_idx';
+                  readonly columns: readonly ['source_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'modbus_parameter_mappings';
+                    readonly columns: readonly ['source_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_parameter_sources';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'modbus_parameter_mappings_source_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'modbus_parameter_mappings';
+                    readonly columns: readonly ['register_mapping_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'modbus_register_mappings';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'modbus_parameter_mappings_register_mapping_id_fkey';
+                },
+              ];
+            };
+            readonly modbus_register_mappings: {
+              columns: {
+                readonly address: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly configuration_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly data_type: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 30 };
+                  readonly many: false;
+                };
+                readonly enabled: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly function_code: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 120 };
+                  readonly many: false;
+                };
+                readonly polling_interval_ms: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 5000>;
+                  };
+                  readonly many: false;
+                };
+                readonly register_count: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 1>;
+                  };
+                  readonly many: false;
+                };
+                readonly scale: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/float8@1', 1>;
+                  };
+                  readonly many: false;
+                };
+                readonly value_offset: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/float8@1', 0>;
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'modbus_register_mappings_configuration_id_idx_d78def57';
+                  readonly prefix: 'modbus_register_mappings_configuration_id_idx';
+                  readonly columns: readonly ['configuration_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'modbus_register_mappings';
+                    readonly columns: readonly ['configuration_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'modbus_configurations';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'modbus_register_mappings_configuration_id_fkey';
+                },
+              ];
+            };
+            readonly mqtt_configurations: {
+              columns: {
+                readonly broker_host: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly broker_port: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 1883>;
+                  };
+                  readonly many: false;
+                };
+                readonly clean_session: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly client_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly connection_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly keep_alive_seconds: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 60>;
+                  };
+                  readonly many: false;
+                };
+                readonly protocol_version: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', '3.1.1'>;
+                  };
+                  readonly typeParams: { readonly length: 10 };
+                  readonly many: false;
+                };
+                readonly tls_enabled: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['connection_id'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'mqtt_configurations';
+                    readonly columns: readonly ['connection_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_connections';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'mqtt_configurations_connection_id_fkey';
+                },
+              ];
+            };
+            readonly mqtt_parameter_mappings: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly json_path: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly source_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly topic_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly value_field: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['source_id'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'mqtt_parameter_mappings_topic_id_idx_334b0e8b';
+                  readonly prefix: 'mqtt_parameter_mappings_topic_id_idx';
+                  readonly columns: readonly ['topic_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'mqtt_parameter_mappings';
+                    readonly columns: readonly ['source_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_parameter_sources';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'mqtt_parameter_mappings_source_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'mqtt_parameter_mappings';
+                    readonly columns: readonly ['topic_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'mqtt_topics';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'mqtt_parameter_mappings_topic_id_fkey';
+                },
+              ];
+            };
+            readonly mqtt_topics: {
+              columns: {
+                readonly configuration_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly direction: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 10 };
+                  readonly many: false;
+                };
+                readonly enabled: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly payload_format: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'json'>;
+                  };
+                  readonly typeParams: { readonly length: 30 };
+                  readonly many: false;
+                };
+                readonly qos: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly topic: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                {
+                  readonly columns: readonly ['configuration_id', 'topic', 'direction'];
+                  readonly name: 'mqtt_topics_configuration_topic_direction_key';
+                },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'mqtt_topics_configuration_id_idx_d78def57';
+                  readonly prefix: 'mqtt_topics_configuration_id_idx';
+                  readonly columns: readonly ['configuration_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'mqtt_topics';
+                    readonly columns: readonly ['configuration_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'mqtt_configurations';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'mqtt_topics_configuration_id_fkey';
                 },
               ];
             };
@@ -656,6 +3384,461 @@ type ContractBase = Omit<
               indexes: readonly [];
               foreignKeys: readonly [];
             };
+            readonly rest_api_configurations: {
+              columns: {
+                readonly auth_type: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'none'>;
+                  };
+                  readonly typeParams: { readonly length: 30 };
+                  readonly many: false;
+                };
+                readonly base_url: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly connection_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly default_headers: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly timeout_ms: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 10000>;
+                  };
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly verify_tls: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['connection_id'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rest_api_configurations';
+                    readonly columns: readonly ['connection_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_connections';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'rest_api_configurations_connection_id_fkey';
+                },
+              ];
+            };
+            readonly rest_api_endpoints: {
+              columns: {
+                readonly configuration_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly enabled: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly method: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 10 };
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 120 };
+                  readonly many: false;
+                };
+                readonly path: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly polling_interval_ms: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 5000>;
+                  };
+                  readonly many: false;
+                };
+                readonly query_parameters: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly request_body: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly request_headers: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly response_format: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'json'>;
+                  };
+                  readonly typeParams: { readonly length: 30 };
+                  readonly many: false;
+                };
+                readonly response_path: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'rest_api_endpoints_configuration_id_idx_d78def57';
+                  readonly prefix: 'rest_api_endpoints_configuration_id_idx';
+                  readonly columns: readonly ['configuration_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'rest_api_endpoints_enabled_idx_7f014af8';
+                  readonly prefix: 'rest_api_endpoints_enabled_idx';
+                  readonly columns: readonly ['enabled'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rest_api_endpoints';
+                    readonly columns: readonly ['configuration_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rest_api_configurations';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'rest_api_endpoints_configuration_id_fkey';
+                },
+              ];
+            };
+            readonly rest_api_parameter_mappings: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly endpoint_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly json_path: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly source_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly value_transform: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['source_id'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'rest_parameter_mappings_endpoint_id_idx_efab6ef5';
+                  readonly prefix: 'rest_parameter_mappings_endpoint_id_idx';
+                  readonly columns: readonly ['endpoint_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rest_api_parameter_mappings';
+                    readonly columns: readonly ['source_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_parameter_sources';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'rest_parameter_mappings_source_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rest_api_parameter_mappings';
+                    readonly columns: readonly ['endpoint_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rest_api_endpoints';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'rest_parameter_mappings_endpoint_id_fkey';
+                },
+              ];
+            };
+            readonly telemetry_raw: {
+              columns: {
+                readonly connection_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly device_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly payload: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly payload_format: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'json'>;
+                  };
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly received_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly source_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'telemetry_raw_connection_id_idx_6326007a';
+                  readonly prefix: 'telemetry_raw_connection_id_idx';
+                  readonly columns: readonly ['connection_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'telemetry_raw_connection_received_idx_b1c80235';
+                  readonly prefix: 'telemetry_raw_connection_received_idx';
+                  readonly columns: readonly ['connection_id', 'received_at'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'telemetry_raw_device_id_idx_8f329912';
+                  readonly prefix: 'telemetry_raw_device_id_idx';
+                  readonly columns: readonly ['device_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'telemetry_raw_device_received_idx_6e1d2cee';
+                  readonly prefix: 'telemetry_raw_device_received_idx';
+                  readonly columns: readonly ['device_id', 'received_at'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'telemetry_raw_source_id_idx_b2d19e21';
+                  readonly prefix: 'telemetry_raw_source_id_idx';
+                  readonly columns: readonly ['source_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'telemetry_raw';
+                    readonly columns: readonly ['device_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'devices';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'telemetry_raw_device_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'telemetry_raw';
+                    readonly columns: readonly ['connection_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_connections';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'telemetry_raw_connection_id_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'telemetry_raw';
+                    readonly columns: readonly ['source_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_parameter_sources';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'telemetry_raw_source_id_fkey';
+                },
+              ];
+            };
             readonly user_activity_logs: {
               columns: {
                 readonly action: {
@@ -703,7 +3886,10 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
               };
-              primaryKey: { readonly columns: readonly ['id'] };
+              primaryKey: {
+                readonly columns: readonly ['id'];
+                readonly name: 'user_activity_logs_pkey';
+              };
               uniques: readonly [];
               indexes: readonly [
                 {
@@ -737,6 +3923,7 @@ type ContractBase = Omit<
                     readonly tableName: 'users';
                     readonly columns: readonly ['id'];
                   };
+                  readonly name: 'user_activity_logs_user_id_fkey';
                 },
               ];
             };
@@ -906,7 +4093,76 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly alert_assignments: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AlertAssignments';
+    };
+    readonly alert_events: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AlertEvents';
+    };
+    readonly alert_notifications: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AlertNotifications';
+    };
+    readonly alert_rules: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AlertRules';
+    };
+    readonly alerts: { readonly namespace: 'public' & NamespaceId; readonly model: 'Alerts' };
+    readonly connection_events: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ConnectionEvents';
+    };
+    readonly connection_secrets: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ConnectionSecrets';
+    };
+    readonly device_connections: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'DeviceConnections';
+    };
+    readonly device_parameter_sources: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'DeviceParameterSources';
+    };
+    readonly device_parameter_states: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'DeviceParameterStates';
+    };
+    readonly device_parameters: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'DeviceParameters';
+    };
+    readonly device_telemetry: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'DeviceTelemetry';
+    };
     readonly devices: { readonly namespace: 'public' & NamespaceId; readonly model: 'Devices' };
+    readonly modbus_configurations: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ModbusConfigurations';
+    };
+    readonly modbus_parameter_mappings: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ModbusParameterMappings';
+    };
+    readonly modbus_register_mappings: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ModbusRegisterMappings';
+    };
+    readonly mqtt_configurations: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'MqttConfigurations';
+    };
+    readonly mqtt_parameter_mappings: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'MqttParameterMappings';
+    };
+    readonly mqtt_topics: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'MqttTopics';
+    };
     readonly permission_audit_logs: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'PermissionAuditLogs';
@@ -914,6 +4170,22 @@ type ContractBase = Omit<
     readonly permissions: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'Permissions';
+    };
+    readonly rest_api_configurations: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'RestApiConfigurations';
+    };
+    readonly rest_api_endpoints: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'RestApiEndpoints';
+    };
+    readonly rest_api_parameter_mappings: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'RestApiParameterMappings';
+    };
+    readonly telemetry_raw: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'TelemetryRaw';
     };
     readonly user_activity_logs: {
       readonly namespace: 'public' & NamespaceId;
@@ -929,6 +4201,1544 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly AlertAssignments: {
+            readonly fields: {
+              readonly alertId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly assignedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly assignedByUserId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: {
+              readonly alert: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Alerts';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['alertId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly assignee: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Users';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly assigner: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Users';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['assignedByUserId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'alert_assignments';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly alertId: { readonly column: 'alert_id' };
+                readonly assignedAt: { readonly column: 'assigned_at' };
+                readonly assignedByUserId: { readonly column: 'assigned_by_user_id' };
+                readonly id: { readonly column: 'id' };
+                readonly userId: { readonly column: 'user_id' };
+              };
+            };
+          };
+          readonly AlertEvents: {
+            readonly fields: {
+              readonly actorUserId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly alertId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly details: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly eventType: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 40 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: {
+              readonly actor: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Users';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['actorUserId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly alert: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Alerts';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['alertId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'alert_events';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly actorUserId: { readonly column: 'actor_user_id' };
+                readonly alertId: { readonly column: 'alert_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly details: { readonly column: 'details' };
+                readonly eventType: { readonly column: 'event_type' };
+                readonly id: { readonly column: 'id' };
+              };
+            };
+          };
+          readonly AlertNotifications: {
+            readonly fields: {
+              readonly alertId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly channel: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly error: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly readAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly sentAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: {
+              readonly alert: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Alerts';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['alertId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Users';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'alert_notifications';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly alertId: { readonly column: 'alert_id' };
+                readonly channel: { readonly column: 'channel' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly error: { readonly column: 'error' };
+                readonly id: { readonly column: 'id' };
+                readonly readAt: { readonly column: 'read_at' };
+                readonly sentAt: { readonly column: 'sent_at' };
+                readonly status: { readonly column: 'status' };
+                readonly userId: { readonly column: 'user_id' };
+              };
+            };
+          };
+          readonly AlertRules: {
+            readonly fields: {
+              readonly category: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 30 };
+                };
+              };
+              readonly condition: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 30 };
+                };
+              };
+              readonly configuration: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly createdByUserId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly deviceId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly enabled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
+              };
+              readonly parameterId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly severity: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly threshold: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly alerts: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Alerts';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['ruleId'];
+                };
+              };
+              readonly creator: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Users';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['createdByUserId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly device: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Devices';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['deviceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly parameter: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceParameters';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['parameterId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'alert_rules';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly category: { readonly column: 'category' };
+                readonly condition: { readonly column: 'condition' };
+                readonly configuration: { readonly column: 'configuration' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly createdByUserId: { readonly column: 'created_by_user_id' };
+                readonly deviceId: { readonly column: 'device_id' };
+                readonly enabled: { readonly column: 'enabled' };
+                readonly id: { readonly column: 'id' };
+                readonly name: { readonly column: 'name' };
+                readonly parameterId: { readonly column: 'parameter_id' };
+                readonly severity: { readonly column: 'severity' };
+                readonly threshold: { readonly column: 'threshold' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly Alerts: {
+            readonly fields: {
+              readonly acknowledgedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly acknowledgedByUserId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly category: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 30 };
+                };
+              };
+              readonly connectionId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly deviceId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly fingerprint: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 255 };
+                };
+              };
+              readonly firstSeenAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly lastSeenAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly message: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly occurrenceCount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly resolvedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly resolvedByUserId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly ruleId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly severity: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly title: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 180 };
+                };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly acknowledger: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Users';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['acknowledgedByUserId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly assignments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AlertAssignments';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['alertId'];
+                };
+              };
+              readonly connection: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceConnections';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['connectionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly device: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Devices';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['deviceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly events: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AlertEvents';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['alertId'];
+                };
+              };
+              readonly notifications: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AlertNotifications';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['alertId'];
+                };
+              };
+              readonly resolver: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Users';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['resolvedByUserId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly rule: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AlertRules';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['ruleId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'alerts';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly acknowledgedAt: { readonly column: 'acknowledged_at' };
+                readonly acknowledgedByUserId: { readonly column: 'acknowledged_by_user_id' };
+                readonly category: { readonly column: 'category' };
+                readonly connectionId: { readonly column: 'connection_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly deviceId: { readonly column: 'device_id' };
+                readonly fingerprint: { readonly column: 'fingerprint' };
+                readonly firstSeenAt: { readonly column: 'first_seen_at' };
+                readonly id: { readonly column: 'id' };
+                readonly lastSeenAt: { readonly column: 'last_seen_at' };
+                readonly message: { readonly column: 'message' };
+                readonly occurrenceCount: { readonly column: 'occurrence_count' };
+                readonly resolvedAt: { readonly column: 'resolved_at' };
+                readonly resolvedByUserId: { readonly column: 'resolved_by_user_id' };
+                readonly ruleId: { readonly column: 'rule_id' };
+                readonly severity: { readonly column: 'severity' };
+                readonly status: { readonly column: 'status' };
+                readonly title: { readonly column: 'title' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly ConnectionEvents: {
+            readonly fields: {
+              readonly connectionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly details: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly eventType: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 40 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly message: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly connection: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceConnections';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['connectionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'connection_events';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly connectionId: { readonly column: 'connection_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly details: { readonly column: 'details' };
+                readonly eventType: { readonly column: 'event_type' };
+                readonly id: { readonly column: 'id' };
+                readonly message: { readonly column: 'message' };
+                readonly status: { readonly column: 'status' };
+              };
+            };
+          };
+          readonly ConnectionSecrets: {
+            readonly fields: {
+              readonly authenticationTag: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly ciphertext: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly connectionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly keyVersion: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly nonce: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly secretType: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 40 };
+                };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly connection: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceConnections';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['connectionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'connection_secrets';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly authenticationTag: { readonly column: 'authentication_tag' };
+                readonly ciphertext: { readonly column: 'ciphertext' };
+                readonly connectionId: { readonly column: 'connection_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly keyVersion: { readonly column: 'key_version' };
+                readonly nonce: { readonly column: 'nonce' };
+                readonly secretType: { readonly column: 'secret_type' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly DeviceConnections: {
+            readonly fields: {
+              readonly connectionStatus: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly deletedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly deletedByUserId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly deletionReason: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly deviceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly enabled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly lastAttemptAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly lastConnectedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly lastError: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
+              };
+              readonly protocol: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 30 };
+                };
+              };
+              readonly retryCount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly alerts: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Alerts';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['connectionId'];
+                };
+              };
+              readonly device: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Devices';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['deviceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly events: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ConnectionEvents';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['connectionId'];
+                };
+              };
+              readonly modbusConfiguration: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ModbusConfigurations';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['connectionId'];
+                };
+              };
+              readonly mqttConfiguration: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MqttConfigurations';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['connectionId'];
+                };
+              };
+              readonly parameterSources: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceParameterSources';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['connectionId'];
+                };
+              };
+              readonly rawTelemetry: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TelemetryRaw';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['connectionId'];
+                };
+              };
+              readonly restConfiguration: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RestApiConfigurations';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['connectionId'];
+                };
+              };
+              readonly secrets: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ConnectionSecrets';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['connectionId'];
+                };
+              };
+              readonly telemetry: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceTelemetry';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['connectionId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'device_connections';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly connectionStatus: { readonly column: 'connection_status' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly deletedAt: { readonly column: 'deleted_at' };
+                readonly deletedByUserId: { readonly column: 'deleted_by_user_id' };
+                readonly deletionReason: { readonly column: 'deletion_reason' };
+                readonly deviceId: { readonly column: 'device_id' };
+                readonly enabled: { readonly column: 'enabled' };
+                readonly id: { readonly column: 'id' };
+                readonly lastAttemptAt: { readonly column: 'last_attempt_at' };
+                readonly lastConnectedAt: { readonly column: 'last_connected_at' };
+                readonly lastError: { readonly column: 'last_error' };
+                readonly name: { readonly column: 'name' };
+                readonly protocol: { readonly column: 'protocol' };
+                readonly retryCount: { readonly column: 'retry_count' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly DeviceParameterSources: {
+            readonly fields: {
+              readonly connectionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly enabled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly externalKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly isPrimary: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly parameterId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly priority: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly sourceType: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 30 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly connection: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceConnections';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['connectionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly modbusMapping: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ModbusParameterMappings';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['sourceId'];
+                };
+              };
+              readonly mqttMapping: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MqttParameterMappings';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['sourceId'];
+                };
+              };
+              readonly parameter: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceParameters';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['parameterId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly rawTelemetry: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TelemetryRaw';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['sourceId'];
+                };
+              };
+              readonly restMapping: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RestApiParameterMappings';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['sourceId'];
+                };
+              };
+              readonly telemetry: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceTelemetry';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['sourceId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'device_parameter_sources';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly connectionId: { readonly column: 'connection_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly enabled: { readonly column: 'enabled' };
+                readonly externalKey: { readonly column: 'external_key' };
+                readonly id: { readonly column: 'id' };
+                readonly isPrimary: { readonly column: 'is_primary' };
+                readonly parameterId: { readonly column: 'parameter_id' };
+                readonly priority: { readonly column: 'priority' };
+                readonly sourceType: { readonly column: 'source_type' };
+              };
+            };
+          };
+          readonly DeviceParameterStates: {
+            readonly fields: {
+              readonly booleanValue: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly deviceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly numericValue: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly parameterId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly quality: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly recordedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly stringValue: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly device: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Devices';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['deviceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly parameter: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceParameters';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['parameterId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'device_parameter_states';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly booleanValue: { readonly column: 'boolean_value' };
+                readonly deviceId: { readonly column: 'device_id' };
+                readonly id: { readonly column: 'id' };
+                readonly numericValue: { readonly column: 'numeric_value' };
+                readonly parameterId: { readonly column: 'parameter_id' };
+                readonly quality: { readonly column: 'quality' };
+                readonly recordedAt: { readonly column: 'recorded_at' };
+                readonly stringValue: { readonly column: 'string_value' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly DeviceParameters: {
+            readonly fields: {
+              readonly code: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 100 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly dataType: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 30 };
+                };
+              };
+              readonly description: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly deviceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly enabled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
+              };
+              readonly unit: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 30 };
+                };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly alertRules: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AlertRules';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['parameterId'];
+                };
+              };
+              readonly device: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Devices';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['deviceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly sources: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceParameterSources';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['parameterId'];
+                };
+              };
+              readonly state: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceParameterStates';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['parameterId'];
+                };
+              };
+              readonly telemetry: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceTelemetry';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['parameterId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'device_parameters';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly code: { readonly column: 'code' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly dataType: { readonly column: 'data_type' };
+                readonly description: { readonly column: 'description' };
+                readonly deviceId: { readonly column: 'device_id' };
+                readonly enabled: { readonly column: 'enabled' };
+                readonly id: { readonly column: 'id' };
+                readonly name: { readonly column: 'name' };
+                readonly unit: { readonly column: 'unit' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly DeviceTelemetry: {
+            readonly fields: {
+              readonly booleanValue: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly connectionId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly deviceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly numericValue: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly parameterId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly quality: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly recordedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly sourceId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly stringValue: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly connection: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceConnections';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['connectionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly device: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Devices';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['deviceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly parameter: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceParameters';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['parameterId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly source: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceParameterSources';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['sourceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'device_telemetry';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly booleanValue: { readonly column: 'boolean_value' };
+                readonly connectionId: { readonly column: 'connection_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly deviceId: { readonly column: 'device_id' };
+                readonly id: { readonly column: 'id' };
+                readonly numericValue: { readonly column: 'numeric_value' };
+                readonly parameterId: { readonly column: 'parameter_id' };
+                readonly quality: { readonly column: 'quality' };
+                readonly recordedAt: { readonly column: 'recorded_at' };
+                readonly sourceId: { readonly column: 'source_id' };
+                readonly stringValue: { readonly column: 'string_value' };
+              };
+            };
+          };
           readonly Devices: {
             readonly fields: {
               readonly createdAt: {
@@ -963,6 +5773,30 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly location: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 255 };
+                };
+              };
+              readonly manufacturer: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
+              };
+              readonly model: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
+              };
               readonly name: {
                 readonly nullable: false;
                 readonly type: {
@@ -993,7 +5827,40 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
-              readonly owner: {
+              readonly alertRules: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AlertRules';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['deviceId'];
+                };
+              };
+              readonly alerts: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Alerts';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['deviceId'];
+                };
+              };
+              readonly connections: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceConnections';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['deviceId'];
+                };
+              };
+              readonly ownerUser: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'Users';
@@ -1003,6 +5870,50 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['ownerUserId'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly parameterStates: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceParameterStates';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['deviceId'];
+                };
+              };
+              readonly parameters: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceParameters';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['deviceId'];
+                };
+              };
+              readonly rawTelemetry: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TelemetryRaw';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['deviceId'];
+                };
+              };
+              readonly telemetry: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceTelemetry';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['deviceId'];
                 };
               };
             };
@@ -1015,10 +5926,569 @@ type ContractBase = Omit<
                 readonly deviceKey: { readonly column: 'device_key' };
                 readonly deviceType: { readonly column: 'device_type' };
                 readonly id: { readonly column: 'id' };
+                readonly location: { readonly column: 'location' };
+                readonly manufacturer: { readonly column: 'manufacturer' };
+                readonly model: { readonly column: 'model' };
                 readonly name: { readonly column: 'name' };
                 readonly ownerUserId: { readonly column: 'owner_user_id' };
                 readonly status: { readonly column: 'status' };
                 readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly ModbusConfigurations: {
+            readonly fields: {
+              readonly baudRate: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly byteOrder: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 10 };
+                };
+              };
+              readonly connectionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly dataBits: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly host: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly parity: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 10 };
+                };
+              };
+              readonly port: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly serialPort: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly stopBits: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly timeoutMs: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly transport: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 10 };
+                };
+              };
+              readonly unitId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly connection: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceConnections';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['connectionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly mappings: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ModbusRegisterMappings';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['configurationId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'modbus_configurations';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly baudRate: { readonly column: 'baud_rate' };
+                readonly byteOrder: { readonly column: 'byte_order' };
+                readonly connectionId: { readonly column: 'connection_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly dataBits: { readonly column: 'data_bits' };
+                readonly host: { readonly column: 'host' };
+                readonly id: { readonly column: 'id' };
+                readonly parity: { readonly column: 'parity' };
+                readonly port: { readonly column: 'port' };
+                readonly serialPort: { readonly column: 'serial_port' };
+                readonly stopBits: { readonly column: 'stop_bits' };
+                readonly timeoutMs: { readonly column: 'timeout_ms' };
+                readonly transport: { readonly column: 'transport' };
+                readonly unitId: { readonly column: 'unit_id' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly ModbusParameterMappings: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly registerMappingId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly sourceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: {
+              readonly registerMapping: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ModbusRegisterMappings';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['registerMappingId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly source: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceParameterSources';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['sourceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'modbus_parameter_mappings';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly registerMappingId: { readonly column: 'register_mapping_id' };
+                readonly sourceId: { readonly column: 'source_id' };
+              };
+            };
+          };
+          readonly ModbusRegisterMappings: {
+            readonly fields: {
+              readonly address: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly configurationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly dataType: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 30 };
+                };
+              };
+              readonly enabled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly functionCode: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
+              };
+              readonly pollingIntervalMs: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly registerCount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly scale: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly valueOffset: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+            };
+            readonly relations: {
+              readonly configuration: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ModbusConfigurations';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['configurationId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly mappings: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ModbusParameterMappings';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['registerMappingId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'modbus_register_mappings';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly address: { readonly column: 'address' };
+                readonly configurationId: { readonly column: 'configuration_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly dataType: { readonly column: 'data_type' };
+                readonly enabled: { readonly column: 'enabled' };
+                readonly functionCode: { readonly column: 'function_code' };
+                readonly id: { readonly column: 'id' };
+                readonly name: { readonly column: 'name' };
+                readonly pollingIntervalMs: { readonly column: 'polling_interval_ms' };
+                readonly registerCount: { readonly column: 'register_count' };
+                readonly scale: { readonly column: 'scale' };
+                readonly valueOffset: { readonly column: 'value_offset' };
+              };
+            };
+          };
+          readonly MqttConfigurations: {
+            readonly fields: {
+              readonly brokerHost: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly brokerPort: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly cleanSession: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly clientId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly connectionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly keepAliveSeconds: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly protocolVersion: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 10 };
+                };
+              };
+              readonly tlsEnabled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly connection: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceConnections';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['connectionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly topics: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MqttTopics';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['configurationId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'mqtt_configurations';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly brokerHost: { readonly column: 'broker_host' };
+                readonly brokerPort: { readonly column: 'broker_port' };
+                readonly cleanSession: { readonly column: 'clean_session' };
+                readonly clientId: { readonly column: 'client_id' };
+                readonly connectionId: { readonly column: 'connection_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly keepAliveSeconds: { readonly column: 'keep_alive_seconds' };
+                readonly protocolVersion: { readonly column: 'protocol_version' };
+                readonly tlsEnabled: { readonly column: 'tls_enabled' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly MqttParameterMappings: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly jsonPath: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sourceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly topicId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly valueField: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly source: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceParameterSources';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['sourceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly topic: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MqttTopics';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['topicId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'mqtt_parameter_mappings';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly jsonPath: { readonly column: 'json_path' };
+                readonly sourceId: { readonly column: 'source_id' };
+                readonly topicId: { readonly column: 'topic_id' };
+                readonly valueField: { readonly column: 'value_field' };
+              };
+            };
+          };
+          readonly MqttTopics: {
+            readonly fields: {
+              readonly configurationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly direction: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 10 };
+                };
+              };
+              readonly enabled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly payloadFormat: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 30 };
+                };
+              };
+              readonly qos: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly topic: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly configuration: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MqttConfigurations';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['configurationId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly mappings: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MqttParameterMappings';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['topicId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'mqtt_topics';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly configurationId: { readonly column: 'configuration_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly direction: { readonly column: 'direction' };
+                readonly enabled: { readonly column: 'enabled' };
+                readonly id: { readonly column: 'id' };
+                readonly payloadFormat: { readonly column: 'payload_format' };
+                readonly qos: { readonly column: 'qos' };
+                readonly topic: { readonly column: 'topic' };
               };
             };
           };
@@ -1160,6 +6630,384 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly RestApiConfigurations: {
+            readonly fields: {
+              readonly authType: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 30 };
+                };
+              };
+              readonly baseUrl: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly connectionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly defaultHeaders: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly timeoutMs: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly verifyTls: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+            };
+            readonly relations: {
+              readonly connection: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceConnections';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['connectionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly endpoints: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RestApiEndpoints';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['configurationId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'rest_api_configurations';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly authType: { readonly column: 'auth_type' };
+                readonly baseUrl: { readonly column: 'base_url' };
+                readonly connectionId: { readonly column: 'connection_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly defaultHeaders: { readonly column: 'default_headers' };
+                readonly id: { readonly column: 'id' };
+                readonly timeoutMs: { readonly column: 'timeout_ms' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+                readonly verifyTls: { readonly column: 'verify_tls' };
+              };
+            };
+          };
+          readonly RestApiEndpoints: {
+            readonly fields: {
+              readonly configurationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly enabled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly method: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 10 };
+                };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
+              };
+              readonly path: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly pollingIntervalMs: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly queryParameters: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly requestBody: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly requestHeaders: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly responseFormat: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 30 };
+                };
+              };
+              readonly responsePath: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly configuration: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RestApiConfigurations';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['configurationId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly mappings: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RestApiParameterMappings';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['endpointId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'rest_api_endpoints';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly configurationId: { readonly column: 'configuration_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly enabled: { readonly column: 'enabled' };
+                readonly id: { readonly column: 'id' };
+                readonly method: { readonly column: 'method' };
+                readonly name: { readonly column: 'name' };
+                readonly path: { readonly column: 'path' };
+                readonly pollingIntervalMs: { readonly column: 'polling_interval_ms' };
+                readonly queryParameters: { readonly column: 'query_parameters' };
+                readonly requestBody: { readonly column: 'request_body' };
+                readonly requestHeaders: { readonly column: 'request_headers' };
+                readonly responseFormat: { readonly column: 'response_format' };
+                readonly responsePath: { readonly column: 'response_path' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly RestApiParameterMappings: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly endpointId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly jsonPath: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sourceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly valueTransform: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly endpoint: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RestApiEndpoints';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['endpointId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly source: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceParameterSources';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['sourceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'rest_api_parameter_mappings';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly endpointId: { readonly column: 'endpoint_id' };
+                readonly id: { readonly column: 'id' };
+                readonly jsonPath: { readonly column: 'json_path' };
+                readonly sourceId: { readonly column: 'source_id' };
+                readonly valueTransform: { readonly column: 'value_transform' };
+              };
+            };
+          };
+          readonly TelemetryRaw: {
+            readonly fields: {
+              readonly connectionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly deviceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly payload: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly payloadFormat: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly receivedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly sourceId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: {
+              readonly connection: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceConnections';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['connectionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly device: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Devices';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['deviceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly source: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceParameterSources';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['sourceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'telemetry_raw';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly connectionId: { readonly column: 'connection_id' };
+                readonly deviceId: { readonly column: 'device_id' };
+                readonly id: { readonly column: 'id' };
+                readonly payload: { readonly column: 'payload' };
+                readonly payloadFormat: { readonly column: 'payload_format' };
+                readonly receivedAt: { readonly column: 'received_at' };
+                readonly sourceId: { readonly column: 'source_id' };
+              };
+            };
+          };
           readonly UserActivityLogs: {
             readonly fields: {
               readonly action: {
@@ -1250,6 +7098,18 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly grantor: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Users';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['grantedBy'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly permission: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -1271,18 +7131,6 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly on: {
                   readonly localFields: readonly ['userId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-              readonly users: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'Users';
-                };
-                readonly cardinality: 'N:1';
-                readonly nullable: true;
-                readonly on: {
-                  readonly localFields: readonly ['grantedBy'];
                   readonly targetFields: readonly ['id'];
                 };
               };
@@ -1342,15 +7190,70 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
-              readonly activityLogs: {
+              readonly acknowledgedAlerts: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'UserActivityLogs';
+                  readonly model: 'Alerts';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['acknowledgedByUserId'];
+                };
+              };
+              readonly alertAssignments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AlertAssignments';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly alertEvents: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AlertEvents';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['actorUserId'];
+                };
+              };
+              readonly alertNotifications: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AlertNotifications';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly assignedAlerts: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AlertAssignments';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['assignedByUserId'];
+                };
+              };
+              readonly createdAlertRules: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AlertRules';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['createdByUserId'];
                 };
               };
               readonly devices: {
@@ -1364,29 +7267,7 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['ownerUserId'];
                 };
               };
-              readonly permissionAuditLogs: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'PermissionAuditLogs';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['actorUserId'];
-                };
-              };
-              readonly permissionAuditLogsPermissionAuditLogs: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'PermissionAuditLogs';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['targetUserId'];
-                };
-              };
-              readonly userPermissions: {
+              readonly grantedPermissions: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'UserPermissions';
@@ -1397,7 +7278,51 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['grantedBy'];
                 };
               };
-              readonly userPermissionsUserPermissions: {
+              readonly permissionAuditActor: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PermissionAuditLogs';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['actorUserId'];
+                };
+              };
+              readonly permissionAuditTarget: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PermissionAuditLogs';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['targetUserId'];
+                };
+              };
+              readonly resolvedAlerts: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Alerts';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['resolvedByUserId'];
+                };
+              };
+              readonly userActivityLogs: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UserActivityLogs';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly userPermissions: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'UserPermissions';
@@ -1458,30 +7383,6 @@ type ContractBase = Omit<
     };
   };
   readonly extensions: {};
-  readonly execution: {
-    readonly executionHash: ExecutionHash;
-    readonly mutations: {
-      readonly defaults: readonly [
-        {
-          readonly onCreate: {
-            readonly id: 'timestampNow';
-            readonly kind: 'generator';
-            readonly params: { readonly precision: 6 };
-          };
-          readonly onUpdate: {
-            readonly id: 'timestampNow';
-            readonly kind: 'generator';
-            readonly params: { readonly precision: 6 };
-          };
-          readonly ref: {
-            readonly entry: 'devices';
-            readonly field: 'updated_at';
-            readonly namespace: 'public';
-          };
-        },
-      ];
-    };
-  };
   readonly meta: {};
   readonly profileHash: ProfileHash;
 };
