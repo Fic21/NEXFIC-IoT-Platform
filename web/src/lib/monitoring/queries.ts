@@ -65,3 +65,87 @@ export async function getDeviceConnection(deviceId: string) {
     )
     .first();
 }
+
+export type DeviceEndpointGroup = {
+  connectionId: string;
+  endpointId: string;
+  name: string;
+  method: string;
+  path: string;
+  pollingIntervalMs: number;
+  parameterIds: string[];
+};
+
+export async function getDeviceEndpointGroups(
+  deviceId: string,
+): Promise<DeviceEndpointGroup[]> {
+  const connections = await db.orm.public.DeviceConnections
+    .where({
+      deviceId,
+      enabled: true,
+      protocol: "rest",
+    })
+    .select("id")
+    .all();
+
+  const groups: DeviceEndpointGroup[] = [];
+
+  for (const connection of connections) {
+    const configuration = await db.orm.public.RestApiConfigurations
+      .where({ connectionId: connection.id })
+      .select("id")
+      .first();
+
+    if (!configuration) continue;
+
+    const endpoints = await db.orm.public.RestApiEndpoints
+      .where({
+        configurationId: configuration.id,
+        enabled: true,
+      })
+      .select(
+        "id",
+        "name",
+        "method",
+        "path",
+        "pollingIntervalMs",
+      )
+      .all();
+
+    for (const endpoint of endpoints) {
+      const mappings = await db.orm.public.RestApiParameterMappings
+        .where({ endpointId: endpoint.id })
+        .select("sourceId")
+        .all();
+
+      const parameterIds: string[] = [];
+
+      for (const mapping of mappings) {
+        const source = await db.orm.public.DeviceParameterSources
+          .where({
+            id: mapping.sourceId,
+            connectionId: connection.id,
+            enabled: true,
+          })
+          .select("parameterId")
+          .first();
+
+        if (source && !parameterIds.includes(source.parameterId)) {
+          parameterIds.push(source.parameterId);
+        }
+      }
+
+      groups.push({
+        connectionId: connection.id,
+        endpointId: endpoint.id,
+        name: endpoint.name,
+        method: endpoint.method,
+        path: endpoint.path,
+        pollingIntervalMs: endpoint.pollingIntervalMs,
+        parameterIds,
+      });
+    }
+  }
+
+  return groups;
+}

@@ -1,3 +1,12 @@
+export type MonitoringEndpoint = {
+  connectionId: string;
+  endpointId: string;
+  name: string;
+  method: string;
+  path: string;
+  pollingIntervalMs: number;
+  parameterIds: string[];
+};
 
 export type DeviceParameter = {
   id: string;
@@ -54,6 +63,8 @@ export type LatestResponse = {
   data: {
     deviceStatus: string;
     parameters: MonitoringParameter[];
+    endpoints: MonitoringEndpoint[];
+    pollingIntervalMs: number;
     serverTime: string;
   };
 };

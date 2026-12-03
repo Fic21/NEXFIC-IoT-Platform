@@ -1,10 +1,17 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
 import type {
   DashboardResponse,
   HistoryPoint,
+  LatestResponse,
   MonitoringDevice,
   MonitoringParameter,
 } from "@/lib/monitoring/types";
@@ -17,6 +24,7 @@ type HistoryRange = {
 export function useDeviceMonitoring(deviceId: string) {
   const [device, setDevice] = useState<MonitoringDevice | null>(null);
   const [parameters, setParameters] = useState<MonitoringParameter[]>([]);
+
   const [connection, setConnection] = useState<{
     status: string;
     lastConnectedAt: string | null;
@@ -26,10 +34,18 @@ export function useDeviceMonitoring(deviceId: string) {
 
   const [selectedParameterId, setSelectedParameterId] = useState("");
   const [history, setHistory] = useState<HistoryPoint[]>([]);
+
   const [loading, setLoading] = useState(true);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [error, setError] = useState("");
   const [lastRefresh, setLastRefresh] = useState<string | null>(null);
+
+  const [pollingIntervalMs, setPollingIntervalMs] = useState(5000);
+
+  const latestRequestRef = useRef(false);
+  const historyRequestRef = useRef(false);
+  const selectedParameterRef = useRef("");
+  const historyRangeRef = useRef<HistoryRange | undefined>(undefined);
 
   const loadDashboard = useCallback(async (initial = false) => {
     if (initial) setLoading(true);
@@ -55,14 +71,14 @@ export function useDeviceMonitoring(deviceId: string) {
       setLastRefresh(new Date().toISOString());
 
       setSelectedParameterId((current) => {
-        if (
+        const next =
           current &&
           payload.data.parameters.some((item) => item.id === current)
-        ) {
-          return current;
-        }
+            ? current
+            : payload.data.parameters[0]?.id ?? "";
 
-        return payload.data.parameters[0]?.id ?? "";
+        selectedParameterRef.current = next;
+        return next;
       });
 
       setError("");
@@ -75,47 +91,39 @@ export function useDeviceMonitoring(deviceId: string) {
     }
   }, [deviceId]);
 
-  const refreshLatest = useCallback(async () => {
-    try {
-      const response = await fetch(
-        `/api/devices/${encodeURIComponent(deviceId)}/latest`,
-        { cache: "no-store" },
-      );
-
-      if (!response.ok) return;
-
-      const payload = await response.json();
-
-      if (!payload.success) return;
-
-      setParameters(payload.data.parameters);
-      setDevice((current) =>
-        current
-          ? { ...current, status: payload.data.deviceStatus }
-          : current,
-      );
-      setLastRefresh(payload.data.serverTime);
-    } catch {
-      // Polling berikutnya akan mencoba kembali.
-    }
-  }, [deviceId]);
-
   const loadHistory = useCallback(
-    async (range?: HistoryRange) => {
-      if (!selectedParameterId) {
+    async (range?: HistoryRange, silent = false) => {
+      if (range !== undefined) {
+        historyRangeRef.current = range;
+      }
+
+      const parameterId = selectedParameterRef.current;
+
+      if (!parameterId) {
         setHistory([]);
         return;
       }
 
-      setHistoryLoading(true);
+      if (historyRequestRef.current) return;
+
+      historyRequestRef.current = true;
+
+      if (!silent) setHistoryLoading(true);
 
       try {
         const query = new URLSearchParams({
-          parameterId: selectedParameterId,
+          parameterId,
         });
 
-        if (range?.start) query.set("start", range.start);
-        if (range?.end) query.set("end", range.end);
+        const activeRange = historyRangeRef.current;
+
+        if (activeRange?.start) {
+          query.set("start", activeRange.start);
+        }
+
+        if (activeRange?.end) {
+          query.set("end", activeRange.end);
+        }
 
         const response = await fetch(
           `/api/devices/${encodeURIComponent(deviceId)}/history?${query}`,
@@ -128,18 +136,72 @@ export function useDeviceMonitoring(deviceId: string) {
           throw new Error(payload.message ?? "Gagal mengambil histori.");
         }
 
-        setHistory(payload.data.points);
+        // Jangan menampilkan histori parameter yang sudah tidak dipilih.
+        if (selectedParameterRef.current === parameterId) {
+          setHistory(payload.data.points);
+        }
       } catch (err) {
-        setHistory([]);
-        setError(
-          err instanceof Error ? err.message : "Gagal mengambil histori.",
-        );
+        if (!silent) {
+          setError(
+            err instanceof Error ? err.message : "Gagal mengambil histori.",
+          );
+        }
       } finally {
-        setHistoryLoading(false);
+        historyRequestRef.current = false;
+
+        if (!silent) setHistoryLoading(false);
       }
     },
-    [deviceId, selectedParameterId],
+    [deviceId],
   );
+
+  const refreshLatest = useCallback(async () => {
+    if (latestRequestRef.current) return;
+
+    latestRequestRef.current = true;
+
+    try {
+      const response = await fetch(
+        `/api/devices/${encodeURIComponent(deviceId)}/latest`,
+        { cache: "no-store" },
+      );
+
+      const payload = (await response.json()) as LatestResponse;
+
+      if (!response.ok || !payload.success) {
+        throw new Error(
+          (payload as unknown as { message?: string }).message ??
+            "Gagal memperbarui data monitoring.",
+        );
+      }
+
+      setParameters(payload.data.parameters);
+
+      setDevice((current) =>
+        current
+          ? { ...current, status: payload.data.deviceStatus }
+          : current,
+      );
+
+      setPollingIntervalMs(
+        Math.max(1000, payload.data.pollingIntervalMs || 5000),
+      );
+
+      setLastRefresh(payload.data.serverTime);
+      setError("");
+
+      // Histori diperbarui bersama data terbaru.
+      await loadHistory(undefined, true);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal memperbarui data monitoring.",
+      );
+    } finally {
+      latestRequestRef.current = false;
+    }
+  }, [deviceId, loadHistory]);
 
   useEffect(() => {
     void loadDashboard(true);
@@ -148,14 +210,16 @@ export function useDeviceMonitoring(deviceId: string) {
   useEffect(() => {
     const interval = window.setInterval(() => {
       void refreshLatest();
-    }, 2000);
+    }, pollingIntervalMs);
 
     return () => window.clearInterval(interval);
-  }, [refreshLatest]);
+  }, [refreshLatest, pollingIntervalMs]);
 
   useEffect(() => {
+    selectedParameterRef.current = selectedParameterId;
+    historyRangeRef.current = undefined;
     void loadHistory();
-  }, [loadHistory]);
+  }, [selectedParameterId, loadHistory]);
 
   return {
     device,
@@ -168,6 +232,7 @@ export function useDeviceMonitoring(deviceId: string) {
     historyLoading,
     error,
     lastRefresh,
+    pollingIntervalMs,
     refresh: refreshLatest,
     loadHistory,
   };

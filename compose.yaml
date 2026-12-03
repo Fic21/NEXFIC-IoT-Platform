@@ -34,10 +34,34 @@ services:
       PGUSER: ${POSTGRES_USER}
       PGPASSWORD: ${POSTGRES_PASSWORD}
       AUTH_SECRET: ${AUTH_SECRET}
+      DEVICE_SECRET_ENCRYPTION_KEY: ${DEVICE_SECRET_ENCRYPTION_KEY}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./web:/app
       - /app/node_modules
       - /app/.next
+    depends_on:
+      postgres:
+        condition: service_healthy
+  
+  worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    container_name: iot-platform-worker
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      AUTH_SECRET: ${AUTH_SECRET}
+      DEVICE_SECRET_ENCRYPTION_KEY: ${DEVICE_SECRET_ENCRYPTION_KEY}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       postgres:
         condition: service_healthy
@@ -56,7 +80,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-
 
 volumes:
   postgres_data:

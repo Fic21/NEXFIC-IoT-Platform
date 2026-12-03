@@ -5,6 +5,7 @@ import {
   getDeviceById,
   getDeviceParameters,
   getDeviceParameterStates,
+  getDeviceEndpointGroups,
 } from "@/lib/monitoring/queries";
 
 type RouteContext = {
@@ -40,9 +41,10 @@ export async function GET(
       );
     }
 
-    const [parameters, states] = await Promise.all([
+    const [parameters, states, endpoints] = await Promise.all([
       getDeviceParameters(deviceId),
       getDeviceParameterStates(deviceId),
+      getDeviceEndpointGroups(deviceId),
     ]);
 
     const stateMap = new Map(
@@ -54,12 +56,23 @@ export async function GET(
       state: stateMap.get(parameter.id) ?? null,
     }));
 
+    const pollingIntervalMs =
+      endpoints.length > 0
+        ? Math.min(
+            ...endpoints.map((endpoint) =>
+              Math.max(1000, endpoint.pollingIntervalMs),
+            ),
+          )
+        : 5000;
+
     return NextResponse.json(
       {
         success: true,
         data: {
           deviceStatus: device.status,
           parameters: mappedParameters,
+          endpoints,
+          pollingIntervalMs,
           serverTime: new Date().toISOString(),
         },
       },
