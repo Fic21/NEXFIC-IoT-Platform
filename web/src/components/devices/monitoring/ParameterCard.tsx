@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Activity, CheckCircle2, CircleAlert } from "lucide-react";
@@ -22,6 +21,7 @@ export default function ParameterCard({
 }: Props) {
   const value = getParameterValue(parameter.state);
   const quality = parameter.state?.quality ?? "unknown";
+
   const goodQuality = ["good", "valid", "ok"].includes(
     quality.toLowerCase(),
   );
@@ -30,53 +30,59 @@ export default function ParameterCard({
     <button
       type="button"
       onClick={onClick}
-      className={`min-w-0 rounded-2xl border bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
+      className={`flex h-full min-h-[142px] w-full min-w-0 flex-col overflow-hidden rounded-xl border bg-white p-3 text-left shadow-sm transition hover:shadow-md sm:p-3.5 ${
         selected
           ? "border-indigo-500 ring-2 ring-indigo-100"
-          : "border-slate-200"
+          : "border-slate-200 hover:border-indigo-200"
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-slate-700">
+      {/* Header */}
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-semibold text-slate-700">
             {parameter.name}
           </p>
-          <p className="mt-1 truncate font-mono text-[11px] text-slate-400">
+
+          <p className="mt-1 truncate font-mono text-[10px] text-slate-400">
             {parameter.code}
           </p>
         </div>
 
-        <div className="rounded-lg bg-indigo-50 p-2 text-indigo-600">
-          <Activity size={17} />
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+          <Activity size={15} />
         </div>
       </div>
 
-      <div className="mt-6 flex items-end gap-2">
-        <span className="truncate text-3xl font-bold tracking-tight text-slate-900">
+      {/* Value */}
+      <div className="mt-4 flex min-w-0 flex-1 items-baseline gap-1.5">
+        <span className="min-w-0 truncate text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
           {formatParameterValue(value)}
         </span>
+
         {parameter.unit && (
-          <span className="mb-1 text-sm text-slate-500">
+          <span className="shrink-0 truncate text-xs text-slate-500">
             {parameter.unit}
           </span>
         )}
       </div>
 
-      <div className="mt-5 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+      {/* Footer */}
+      <div className="mt-3 flex min-w-0 items-center justify-between gap-1.5 border-t border-slate-100 pt-2">
         <span
-          className={`inline-flex items-center gap-1.5 text-xs ${
+          className={`flex min-w-0 shrink-0 items-center gap-1 text-[10px] ${
             goodQuality ? "text-emerald-600" : "text-amber-600"
           }`}
         >
           {goodQuality ? (
-            <CheckCircle2 size={13} />
+            <CheckCircle2 size={12} className="shrink-0" />
           ) : (
-            <CircleAlert size={13} />
+            <CircleAlert size={12} className="shrink-0" />
           )}
-          {quality}
+
+          <span className="truncate">{quality}</span>
         </span>
 
-        <span className="text-right text-[11px] text-slate-400">
+        <span className="min-w-0 truncate text-right text-[9px] text-slate-400">
           {formatDateTime(parameter.state?.recordedAt)}
         </span>
       </div>

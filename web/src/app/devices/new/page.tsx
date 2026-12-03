@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,19 +11,14 @@ import {
   CheckCircle2,
   ChevronRight,
   CircleAlert,
-  Info,
   Plus,
   Save,
   ShieldCheck,
   Trash2,
   Wifi,
-  RefreshCw,
-  Database,
-  Eye,
-  EyeOff,
-  Code2,
 } from "lucide-react";
 
+type Protocol = "rest" | "http_push" | "mqtt" | "modbus";
 type AuthType = "none" | "basic" | "bearer" | "api_key" | "login_session";
 type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 type DataType = "string" | "number" | "integer" | "boolean" | "json";
@@ -50,50 +45,23 @@ type Parameter = {
   valueTransform: string;
   priority: number;
   isPrimary: boolean;
-  enabled: boolean;
-  sampleValue?: unknown;
-  discovered: boolean;
-  found: boolean;
 };
 
-type EndpointTest = {
+type TestResult = {
   success: boolean;
   message: string;
-  httpStatus?: number;
-  responseTimeMs?: number;
-  responseBody?: unknown;
   error?: string;
-  testedAt?: string;
-};
-
-type AuthConfig = {
-  username: string;
-  password: string;
-  token: string;
-  apiKey: string;
-  apiKeyHeader: string;
-  loginUrl: string;
-  loginMethod: "GET" | "POST";
-  usernameField: string;
-  passwordField: string;
-  tokenJsonPath: string;
-  tokenHeaderName: string;
-};
-
-type DiscoveryField = {
-  sourceKey: string;
-  externalKey: string;
-  jsonPath: string;
-  sampleValue: unknown;
-  dataType: DataType;
+  httpStatus?: number;
+  endpoint?: string;
 };
 
 const stages = [
   "Device Information",
   "Connection Setup",
-  "API Endpoints",
-  "Authentication",
+  "Protocol Configuration",
+  "Authentication & Security",
   "Data Mapping",
+  "Connection Test",
   "Review & Save",
 ];
 
@@ -107,210 +75,19 @@ const initialEndpoint: Endpoint = {
   responsePath: "",
 };
 
-const initialAuth: AuthConfig = {
-  username: "",
-  password: "",
-  token: "",
-  apiKey: "",
-  apiKeyHeader: "X-API-Key",
-  loginUrl: "",
-  loginMethod: "POST",
-  usernameField: "username",
-  passwordField: "password",
-  tokenJsonPath: "token",
-  tokenHeaderName: "Authorization",
+const initialParameter: Parameter = {
+  code: "",
+  name: "",
+  dataType: "number",
+  unit: "",
+  description: "",
+  endpointName: "Device Data",
+  externalKey: "",
+  jsonPath: "",
+  valueTransform: "",
+  priority: 1,
+  isPrimary: true,
 };
-
-// ------------------------------------------------------
-// HELPERS
-// ------------------------------------------------------
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value)
-  );
-}
-
-function detectDataType(value: unknown): DataType {
-  if (typeof value === "number") {
-    return Number.isInteger(value) ? "integer" : "number";
-  }
-
-  if (typeof value === "boolean") return "boolean";
-  if (typeof value === "string") return "string";
-
-  return "json";
-}
-
-function createCode(value: string) {
-  return value
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-}
-
-function escapeJsonPathKey(key: string) {
-  if (/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key)) {
-    return `.${key}`;
-  }
-
-  return `['${key.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}']`;
-}
-
-/**
- * Membaca responsePath sederhana seperti:
- * data.measurements
- * $.data.measurements
- * data[0].measurements
- */
-function resolveResponsePath(
-  source: unknown,
-  responsePath: string,
-): unknown {
-  if (!responsePath.trim()) return source;
-
-  const path = responsePath
-    .trim()
-    .replace(/^\$\.?/, "")
-    .replace(/\[(\d+)\]/g, ".$1");
-
-  if (!path) return source;
-
-  return path.split(".").filter(Boolean).reduce<unknown>(
-    (current, key) => {
-      if (Array.isArray(current)) {
-        return current[Number(key)];
-      }
-
-      if (isRecord(current)) {
-        return current[key];
-      }
-
-      return undefined;
-    },
-    source,
-  );
-}
-
-/**
- * API Discovery:
- * - Object biasa
- * - Nested object
- * - Array biasa
- * - Array CIRCUTOR: Name + Instantaneous
- */
-function discoverFields(response: unknown): DiscoveryField[] {
-  const discovered = new Map<string, DiscoveryField>();
-
-  function addField(
-    sourceKey: string,
-    externalKey: string,
-    jsonPath: string,
-    sampleValue: unknown,
-  ) {
-    const id = `${sourceKey}::${jsonPath}`;
-
-    if (discovered.has(id)) return;
-
-    discovered.set(id, {
-      sourceKey,
-      externalKey,
-      jsonPath,
-      sampleValue,
-      dataType: detectDataType(sampleValue),
-    });
-  }
-
-  function walk(value: unknown, path: string): void {
-    if (Array.isArray(value)) {
-      const namedEntries = value.filter(
-        (item) =>
-          isRecord(item) &&
-          typeof item.Name === "string" &&
-          "Instantaneous" in item,
-      );
-
-      if (namedEntries.length > 0) {
-        for (const item of namedEntries) {
-          if (!isRecord(item)) continue;
-
-          const name = String(item.Name);
-
-          // JSONPath filter expression.
-          // Backend perlu mendukung JSONPath filter.
-          const escapedName = name.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-
-          addField(
-            name,
-            name,
-            `${path}[?(@.Name=="${escapedName}")].Instantaneous`,
-            item.Instantaneous,
-          );
-        }
-
-        return;
-      }
-
-      // Array umum: gunakan elemen pertama sebagai contoh struktur.
-      // Path indeks ini perlu ditinjau jika urutan array berubah.
-      if (value.length > 0) {
-        walk(value[0], `${path}[0]`);
-      }
-
-      return;
-    }
-
-    if (!isRecord(value)) return;
-
-    for (const [key, child] of Object.entries(value)) {
-      const childPath = `${path}${escapeJsonPathKey(key)}`;
-
-      if (isRecord(child) || Array.isArray(child)) {
-        walk(child, childPath);
-      } else {
-        addField(key, key, childPath, child);
-      }
-    }
-  }
-
-  walk(response, "$");
-
-  return Array.from(discovered.values());
-}
-
-function getParameterIdentity(parameter: Parameter) {
-  return [
-    parameter.endpointName,
-    parameter.externalKey,
-    parameter.jsonPath,
-  ].join("::");
-}
-
-// ------------------------------------------------------
-// REUSABLE FORM COMPONENTS
-// ------------------------------------------------------
-
-function FieldTooltip({ text }: { text: string }) {
-  return (
-    <span className="group relative inline-flex items-center">
-      <Info
-        size={15}
-        tabIndex={0}
-        aria-label="Informasi field"
-        className="cursor-help text-slate-400 transition hover:text-blue-600"
-      />
-
-      <span className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 hidden w-64 -translate-x-1/2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-normal leading-5 text-white shadow-lg group-hover:block group-focus-within:block">
-        {text}
-      </span>
-    </span>
-  );
-}
 
 function Field({
   label,
@@ -320,8 +97,6 @@ function Field({
   type = "text",
   required = false,
   help,
-  tooltip,
-  disabled = false,
 }: {
   label: string;
   value: string | number;
@@ -330,32 +105,21 @@ function Field({
   type?: string;
   required?: boolean;
   help?: string;
-  tooltip?: string;
-  disabled?: boolean;
 }) {
   return (
     <label className="block space-y-2">
-      <span className="flex items-center gap-2 text-sm font-medium text-slate-700">
-        {label}
-        {required && <span className="text-red-500">*</span>}
-        {tooltip && <FieldTooltip text={tooltip} />}
+      <span className="text-sm font-medium text-slate-700">
+        {label} {required && <span className="text-red-500">*</span>}
       </span>
-
       <input
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         required={required}
-        disabled={disabled}
-        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100"
+        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
       />
-
-      {help && (
-        <span className="block text-xs leading-5 text-slate-500">
-          {help}
-        </span>
-      )}
+      {help && <span className="block text-xs text-slate-500">{help}</span>}
     </label>
   );
 }
@@ -366,22 +130,16 @@ function SelectField({
   onChange,
   options,
   help,
-  tooltip,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   options: { label: string; value: string }[];
   help?: string;
-  tooltip?: string;
 }) {
   return (
     <label className="block space-y-2">
-      <span className="flex items-center gap-2 text-sm font-medium text-slate-700">
-        {label}
-        {tooltip && <FieldTooltip text={tooltip} />}
-      </span>
-
+      <span className="text-sm font-medium text-slate-700">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -393,12 +151,7 @@ function SelectField({
           </option>
         ))}
       </select>
-
-      {help && (
-        <span className="block text-xs leading-5 text-slate-500">
-          {help}
-        </span>
-      )}
+      {help && <span className="block text-xs text-slate-500">{help}</span>}
     </label>
   );
 }
@@ -410,7 +163,6 @@ function TextAreaField({
   placeholder,
   rows = 3,
   help,
-  tooltip,
 }: {
   label: string;
   value: string;
@@ -418,15 +170,10 @@ function TextAreaField({
   placeholder?: string;
   rows?: number;
   help?: string;
-  tooltip?: string;
 }) {
   return (
     <label className="block space-y-2">
-      <span className="flex items-center gap-2 text-sm font-medium text-slate-700">
-        {label}
-        {tooltip && <FieldTooltip text={tooltip} />}
-      </span>
-
+      <span className="text-sm font-medium text-slate-700">{label}</span>
       <textarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -434,38 +181,60 @@ function TextAreaField({
         rows={rows}
         className="w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
       />
-
-      {help && (
-        <span className="block text-xs leading-5 text-slate-500">
-          {help}
-        </span>
-      )}
+      {help && <span className="block text-xs text-slate-500">{help}</span>}
     </label>
   );
 }
-
-// ------------------------------------------------------
-// MAIN PAGE
-// ------------------------------------------------------
 
 export default function NewDevicePage() {
   const router = useRouter();
 
   const [stage, setStage] = useState(0);
   const [saving, setSaving] = useState(false);
-  const [testing, setTesting] = useState<string | null>(null);
-
+  const [testing, setTesting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  // ID diperoleh otomatis dari POST /api/devices.
   const [savedDeviceId, setSavedDeviceId] = useState("");
-  const [testResult, setTestResult] = useState<{
-    success: boolean;
-    message: string;
-    error?: string;
-    httpStatus?: number;
-    endpoint?: string;
-  } | null>(null);
+
+  const [testResult, setTestResult] = useState<TestResult | null>(null);
+
+  // Protocol selection. REST API Pull keeps the original configuration and payload.
+  const [protocol, setProtocol] = useState<Protocol>("rest");
+  const [pushConfig, setPushConfig] = useState({
+    ingestPath: "/api/v1/ingest",
+    transport: "https",
+    intervalMs: 5000,
+    authMethod: "bearer",
+    payloadFormat: "json",
+  });
+  const [mqttConfig, setMqttConfig] = useState({
+    brokerUrl: "mqtt://broker.example.com",
+    port: 1883,
+    clientId: "nexfic-device",
+    topic: "devices/{deviceKey}/telemetry",
+    qos: 1,
+    keepAliveSeconds: 60,
+    cleanSession: true,
+    tls: false,
+    username: "",
+    password: "",
+  });
+  const [modbusConfig, setModbusConfig] = useState({
+    mode: "tcp" as "tcp" | "rtu",
+    host: "",
+    port: 502,
+    unitId: 1,
+    baudRate: 9600,
+    parity: "none",
+    stopBits: 1,
+    timeoutMs: 3000,
+    byteOrder: "ABCD",
+    registerStart: 0,
+    registerCount: 10,
+    functionCode: "03",
+  });
 
   const [device, setDevice] = useState({
     deviceKey: "",
@@ -489,43 +258,39 @@ export default function NewDevicePage() {
     { ...initialEndpoint },
   ]);
 
-  const [auth, setAuth] = useState<AuthConfig>({ ...initialAuth });
+  const [auth, setAuth] = useState({
+    username: "",
+    password: "",
+    token: "",
+    apiKey: "",
+    apiKeyHeader: "X-API-Key",
+    loginUrl: "",
+    loginMethod: "POST" as "GET" | "POST",
+    usernameField: "username",
+    passwordField: "password",
+    tokenJsonPath: "token",
+    tokenHeaderName: "Authorization",
+  });
 
   const [parameters, setParameters] = useState<Parameter[]>([]);
-
-  const [endpointTests, setEndpointTests] = useState<
-    Record<string, EndpointTest>
-  >({});
-
-  const [expandedResponses, setExpandedResponses] = useState<
-    Record<string, boolean>
-  >({});
-
-  const [showRawResponse, setShowRawResponse] = useState<
-    Record<string, boolean>
-  >({});
-
-  const [discoveryMessage, setDiscoveryMessage] = useState("");
-
-  const activeEndpoints = useMemo(
-    () => endpoints.filter((endpoint) => endpoint.enabled),
-    [endpoints],
-  );
-
-  const enabledParameters = useMemo(
-    () => parameters.filter((parameter) => parameter.enabled),
-    [parameters],
-  );
-
-  // ------------------------------------------------------
-  // STATE UPDATERS
-  // ------------------------------------------------------
 
   function updateDevice<K extends keyof typeof device>(
     key: K,
     value: (typeof device)[K],
   ) {
     setDevice((current) => ({ ...current, [key]: value }));
+  }
+
+  function updatePush<K extends keyof typeof pushConfig>(key: K, value: (typeof pushConfig)[K]) {
+    setPushConfig((current) => ({ ...current, [key]: value }));
+  }
+
+  function updateMqtt<K extends keyof typeof mqttConfig>(key: K, value: (typeof mqttConfig)[K]) {
+    setMqttConfig((current) => ({ ...current, [key]: value }));
+  }
+
+  function updateModbus<K extends keyof typeof modbusConfig>(key: K, value: (typeof modbusConfig)[K]) {
+    setModbusConfig((current) => ({ ...current, [key]: value }));
   }
 
   function updateConnection<K extends keyof typeof connection>(
@@ -535,9 +300,9 @@ export default function NewDevicePage() {
     setConnection((current) => ({ ...current, [key]: value }));
   }
 
-  function updateAuth<K extends keyof AuthConfig>(
+  function updateAuth<K extends keyof typeof auth>(
     key: K,
-    value: AuthConfig[K],
+    value: (typeof auth)[K],
   ) {
     setAuth((current) => ({ ...current, [key]: value }));
   }
@@ -547,9 +312,6 @@ export default function NewDevicePage() {
     key: keyof Endpoint,
     value: string | number | boolean,
   ) {
-    const oldEndpoint = endpoints[index];
-    if (!oldEndpoint) return;
-
     setEndpoints((current) =>
       current.map((endpoint, endpointIndex) =>
         endpointIndex === index
@@ -557,107 +319,30 @@ export default function NewDevicePage() {
           : endpoint,
       ),
     );
-
-    if (key === "name") {
-      const oldName = oldEndpoint.name;
-
-      setParameters((current) =>
-        current.map((parameter) =>
-          parameter.endpointName === oldName
-            ? { ...parameter, endpointName: String(value) }
-            : parameter,
-        ),
-      );
-
-      setEndpointTests((current) => {
-        const next = { ...current };
-        next[String(value)] = next[oldName];
-        delete next[oldName];
-        return next;
-      });
-    }
-
-    if (key === "enabled" && value === false) {
-      const fallback = endpoints.find(
-        (endpoint, endpointIndex) =>
-          endpointIndex !== index &&
-          endpoint.enabled &&
-          endpoint.name.trim(),
-      );
-
-      setParameters((current) =>
-        current.map((parameter) =>
-          parameter.endpointName === oldEndpoint.name
-            ? {
-                ...parameter,
-                endpointName: fallback?.name || "",
-              }
-            : parameter,
-        ),
-      );
-    }
   }
 
   function addEndpoint() {
-    setEndpoints((current) => {
-      let index = current.length + 1;
-      let name = `Endpoint ${index}`;
-
-      while (current.some((endpoint) => endpoint.name === name)) {
-        index += 1;
-        name = `Endpoint ${index}`;
-      }
-
-      return [
-        ...current,
-        {
-          ...initialEndpoint,
-          name,
-          path: "",
-        },
-      ];
-    });
+    setEndpoints((current) => [
+      ...current,
+      {
+        ...initialEndpoint,
+        name: `Endpoint ${current.length + 1}`,
+      },
+    ]);
   }
 
   function removeEndpoint(index: number) {
-    if (endpoints.length <= 1) return;
-
-    const removed = endpoints[index];
-    if (!removed) return;
-
-    const remaining = endpoints.filter(
-      (_, endpointIndex) => endpointIndex !== index,
+    setEndpoints((current) =>
+      current.length > 1
+        ? current.filter((_, endpointIndex) => endpointIndex !== index)
+        : current,
     );
-
-    const fallback = remaining.find(
-      (endpoint) => endpoint.enabled && endpoint.name.trim(),
-    );
-
-    setEndpoints(remaining);
-
-    setParameters((current) =>
-      current.map((parameter) =>
-        parameter.endpointName === removed.name
-          ? {
-              ...parameter,
-              endpointName: fallback?.name || "",
-              enabled: fallback ? parameter.enabled : false,
-            }
-          : parameter,
-      ),
-    );
-
-    setEndpointTests((current) => {
-      const next = { ...current };
-      delete next[removed.name];
-      return next;
-    });
   }
 
   function updateParameter(
     index: number,
     key: keyof Parameter,
-    value: string | number | boolean | unknown,
+    value: string | number | boolean,
   ) {
     setParameters((current) =>
       current.map((parameter, parameterIndex) =>
@@ -668,26 +353,12 @@ export default function NewDevicePage() {
     );
   }
 
-  function addManualParameter() {
-    const endpoint = activeEndpoints[0];
-
+  function addParameter() {
     setParameters((current) => [
       ...current,
       {
-        code: "",
-        name: "",
-        dataType: "number",
-        unit: "",
-        description: "",
-        endpointName: endpoint?.name || "",
-        externalKey: "",
-        jsonPath: "",
-        valueTransform: "",
-        priority: 1,
-        isPrimary: true,
-        enabled: true,
-        discovered: false,
-        found: true,
+        ...initialParameter,
+        endpointName: endpoints[0]?.name || "Device Data",
       },
     ]);
   }
@@ -698,305 +369,28 @@ export default function NewDevicePage() {
     );
   }
 
-  // ------------------------------------------------------
-  // BUILD AUTHENTICATION CONFIGURATION
-  // ------------------------------------------------------
-
-  function buildCredentials(): Record<string, unknown> | undefined {
-    switch (connection.authType) {
-      case "basic":
-        return {
-          username: auth.username,
-          password: auth.password,
-        };
-
-      case "bearer":
-        return {
-          token: auth.token,
-        };
-
-      case "api_key":
-        return {
-          key: auth.apiKey,
-          headerName: auth.apiKeyHeader,
-        };
-
-      case "login_session":
-        return {
-          loginUrl: auth.loginUrl,
-          method: auth.loginMethod,
-          username: auth.username,
-          password: auth.password,
-          usernameField: auth.usernameField,
-          passwordField: auth.passwordField,
-          tokenJsonPath: auth.tokenJsonPath,
-          tokenHeaderName: auth.tokenHeaderName,
-        };
-
-      default:
-        return undefined;
-    }
-  }
-
-  // ------------------------------------------------------
-  // ENDPOINT TEST + AUTOMATIC DISCOVERY
-  // ------------------------------------------------------
-
-  async function testEndpoint(endpoint: Endpoint) {
-    if (!endpoint.enabled) {
-      setError(`Endpoint "${endpoint.name}" sedang dinonaktifkan.`);
-      return;
-    }
-
-    if (!connection.baseUrl.trim()) {
-      setError("Base URL wajib diisi terlebih dahulu.");
-      return;
-    }
-
-    setTesting(endpoint.name);
-    setError("");
-    setSuccess("");
-    setDiscoveryMessage("");
-
-    try {
-      const response = await fetch("/api/devices/test-endpoint", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        cache: "no-store",
-        body: JSON.stringify({
-          connection: {
-            baseUrl: connection.baseUrl.trim().replace(/\/+$/, ""),
-            timeoutMs: Number(connection.timeoutMs),
-            verifyTls: connection.verifyTls,
-            authType: connection.authType,
-            credentials: buildCredentials(),
-          },
-          endpoint: {
-            name: endpoint.name,
-            method: endpoint.method,
-            path: endpoint.path,
-            responseFormat: endpoint.responseFormat,
-            responsePath: endpoint.responsePath,
-          },
-        }),
-      });
-
-      const result = await response.json().catch(() => null);
-
-      if (!response.ok || !result?.success) {
-        const message =
-          result?.message ||
-          result?.error ||
-          `Endpoint test gagal. HTTP ${response.status}`;
-
-        setEndpointTests((current) => ({
-          ...current,
-          [endpoint.name]: {
-            success: false,
-            message,
-            error: result?.error,
-            httpStatus: result?.data?.httpStatus ?? response.status,
-            testedAt: new Date().toISOString(),
-          },
-        }));
-
-        setError(`${endpoint.name}: ${message}`);
-        return;
-      }
-
-      const responseBody =
-        result.data?.responseBody ??
-        result.data?.body ??
-        result.data?.response;
-
-      if (responseBody === undefined) {
-        throw new Error(
-          "Backend tidak mengembalikan responseBody. Periksa kontrak API test-endpoint.",
-        );
-      }
-
-      const httpStatus = result.data?.httpStatus;
-      const responseTimeMs = result.data?.responseTimeMs;
-
-      setEndpointTests((current) => ({
-        ...current,
-        [endpoint.name]: {
-          success: true,
-          message: result.message || "Endpoint berhasil diuji.",
-          httpStatus,
-          responseTimeMs,
-          responseBody,
-          testedAt: new Date().toISOString(),
-        },
-      }));
-
-      if (endpoint.responseFormat !== "json") {
-        setDiscoveryMessage(
-          `${endpoint.name}: response berhasil diterima, tetapi automatic discovery saat ini hanya mendukung JSON.`,
-        );
-        setSuccess(`${endpoint.name} berhasil diuji.`);
-        return;
-      }
-
-      const selectedResponse = resolveResponsePath(
-        responseBody,
-        endpoint.responsePath,
-      );
-
-      if (selectedResponse === undefined) {
-        throw new Error(
-          `Response Path "${endpoint.responsePath}" tidak ditemukan pada response API.`,
-        );
-      }
-
-      const discovered = discoverFields(selectedResponse);
-
-      if (discovered.length === 0) {
-        setDiscoveryMessage(
-          `${endpoint.name}: response berhasil diterima, tetapi tidak ditemukan field scalar untuk mapping.`,
-        );
-        setSuccess(`${endpoint.name} berhasil diuji.`);
-        return;
-      }
-
-      setParameters((current) => {
-        const next = [...current];
-
-        const existingForEndpoint = current.filter(
-          (parameter) => parameter.endpointName === endpoint.name,
-        );
-
-        const existingByIdentity = new Map(
-          existingForEndpoint.map((parameter) => [
-            getParameterIdentity(parameter),
-            parameter,
-          ]),
-        );
-
-        const discoveredIdentities = new Set<string>();
-
-        for (const field of discovered) {
-          const identity = [
-            endpoint.name,
-            field.externalKey,
-            field.jsonPath,
-          ].join("::");
-
-          discoveredIdentities.add(identity);
-
-          const existing = existingByIdentity.get(identity);
-
-          if (existing) {
-            const index = next.findIndex(
-              (parameter) =>
-                getParameterIdentity(parameter) === identity,
-            );
-
-            if (index !== -1) {
-              next[index] = {
-                ...existing,
-                sampleValue: field.sampleValue,
-                dataType: field.dataType,
-                found: true,
-              };
-            }
-
-            continue;
-          }
-
-          const codeBase = createCode(field.sourceKey) || "parameter";
-
-          let code = codeBase;
-          let suffix = 2;
-
-          while (
-            next.some(
-              (parameter) =>
-                parameter.code.toLowerCase() === code.toLowerCase(),
-            )
-          ) {
-            code = `${codeBase}_${suffix}`;
-            suffix += 1;
-          }
-
-          next.push({
-            code,
-            name: field.sourceKey,
-            dataType: field.dataType,
-            unit: "",
-            description: "",
-            endpointName: endpoint.name,
-            externalKey: field.externalKey,
-            jsonPath: field.jsonPath,
-            valueTransform: "",
-            priority: 1,
-            isPrimary: true,
-            enabled: true,
-            sampleValue: field.sampleValue,
-            discovered: true,
-            found: true,
-          });
-        }
-
-        // Field lama tetap dipertahankan jika tidak ditemukan lagi.
-        // Jangan menghapus konfigurasi user ketika API berubah.
-        return next.map((parameter) => {
-          if (parameter.endpointName !== endpoint.name) {
-            return parameter;
-          }
-
-          const identity = getParameterIdentity(parameter);
-
-          if (!parameter.discovered) return parameter;
-
-          return {
-            ...parameter,
-            found: discoveredIdentities.has(identity),
-          };
-        });
-      });
-
-      setDiscoveryMessage(
-        `${discovered.length} field ditemukan dari ${endpoint.name}. Konfigurasi parameter yang sudah ada tetap dipertahankan.`,
-      );
-
-      setSuccess(`${endpoint.name} berhasil diuji dan dianalisis.`);
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Terjadi kesalahan saat menguji endpoint.";
-
-      setEndpointTests((current) => ({
-        ...current,
-        [endpoint.name]: {
-          success: false,
-          message,
-          testedAt: new Date().toISOString(),
-        },
-      }));
-
-      setError(`${endpoint.name}: ${message}`);
-    } finally {
-      setTesting(null);
-    }
-  }
-
-  async function testAllEndpoints() {
-    setError("");
-
-    for (const endpoint of activeEndpoints) {
-      await testEndpoint(endpoint);
-    }
-  }
-
-  // ------------------------------------------------------
-  // VALIDATION
-  // ------------------------------------------------------
-
   function validateStage(targetStage = stage): string | null {
+    // Non-REST protocols are configuration previews until their backend adapters exist.
+    if (protocol !== "rest") {
+      if (targetStage === 0) {
+        if (!device.deviceKey.trim()) return "Device Key wajib diisi.";
+        if (!device.name.trim()) return "Device Name wajib diisi.";
+      }
+      if (targetStage === 1) {
+        if (protocol === "http_push" && (!pushConfig.ingestPath.startsWith("/") || pushConfig.intervalMs < 1000)) return "Periksa ingest path dan interval HTTP Push (minimal 1000 ms).";
+        if (protocol === "mqtt") {
+          if (!mqttConfig.brokerUrl.trim() || !mqttConfig.clientId.trim() || !mqttConfig.topic.trim()) return "Broker URL, Client ID, dan Topic MQTT wajib diisi.";
+          if (mqttConfig.port < 1 || mqttConfig.port > 65535) return "Port MQTT tidak valid.";
+        }
+        if (protocol === "modbus") {
+          if (modbusConfig.mode === "tcp" && !modbusConfig.host.trim()) return "Host/IP Modbus TCP wajib diisi.";
+          if (modbusConfig.port < 1 || modbusConfig.port > 65535) return "Port Modbus tidak valid.";
+          if (modbusConfig.unitId < 0 || modbusConfig.unitId > 247) return "Unit ID harus 0–247.";
+          if (modbusConfig.registerCount < 1 || modbusConfig.registerCount > 125) return "Register count harus 1–125.";
+        }
+      }
+      return null;
+    }
     if (targetStage === 0) {
       if (!device.deviceKey.trim()) return "Device Key wajib diisi.";
       if (!device.name.trim()) return "Device Name wajib diisi.";
@@ -1057,11 +451,11 @@ export default function NewDevicePage() {
         }
       }
 
-      const names = endpoints.map((endpoint) =>
+      const endpointNames = endpoints.map((endpoint) =>
         endpoint.name.trim().toLowerCase(),
       );
 
-      if (new Set(names).size !== names.length) {
+      if (new Set(endpointNames).size !== endpointNames.length) {
         return "Nama setiap endpoint harus unik.";
       }
 
@@ -1105,7 +499,10 @@ export default function NewDevicePage() {
           const base = new URL(connection.baseUrl);
           const login = new URL(auth.loginUrl, `${base.origin}/`);
 
-          if (login.origin !== base.origin) {
+          if (
+            login.origin !== base.origin ||
+            !["http:", "https:"].includes(login.protocol)
+          ) {
             return "Login URL harus menggunakan origin yang sama dengan Base URL.";
           }
         } catch {
@@ -1115,59 +512,35 @@ export default function NewDevicePage() {
     }
 
     if (targetStage === 4) {
-      const untestedEndpoints = activeEndpoints.filter(
-        (endpoint) => !endpointTests[endpoint.name]?.success,
-      );
-
-      if (untestedEndpoints.length > 0) {
-        return `Uji semua endpoint aktif terlebih dahulu. Belum berhasil diuji: ${untestedEndpoints
-          .map((endpoint) => endpoint.name)
-          .join(", ")}.`;
-      }
-
-      for (const parameter of enabledParameters) {
-        if (!parameter.code.trim()) {
-          return "Parameter Code wajib diisi.";
-        }
-
-        if (!parameter.name.trim()) {
-          return "Parameter Name wajib diisi.";
-        }
-
-        if (!parameter.endpointName.trim()) {
-          return `Source Endpoint untuk "${parameter.name}" wajib dipilih.`;
-        }
+      for (const parameter of parameters) {
+        if (!parameter.code.trim()) return "Parameter Code wajib diisi.";
+        if (!parameter.name.trim()) return "Parameter Name wajib diisi.";
 
         if (!parameter.jsonPath.trim()) {
-          return `JSON Path untuk "${parameter.name}" wajib diisi.`;
+          return `JSON Path untuk "${parameter.name || parameter.code}" wajib diisi.`;
         }
 
         if (
           !endpoints.some(
             (endpoint) =>
-              endpoint.name === parameter.endpointName &&
-              endpoint.enabled,
+              endpoint.name === parameter.endpointName && endpoint.enabled,
           )
         ) {
           return `Endpoint aktif untuk parameter "${parameter.name}" tidak ditemukan.`;
         }
       }
 
-      const codes = enabledParameters.map((parameter) =>
+      const codes = parameters.map((parameter) =>
         parameter.code.trim().toLowerCase(),
       );
 
       if (new Set(codes).size !== codes.length) {
-        return "Parameter Code harus unik.";
+        return "Setiap Parameter Code harus unik.";
       }
     }
 
     return null;
   }
-
-  // ------------------------------------------------------
-  // NAVIGATION
-  // ------------------------------------------------------
 
   function nextStage() {
     const validation = validateStage();
@@ -1179,7 +552,7 @@ export default function NewDevicePage() {
 
     setError("");
     setSuccess("");
-    setStage((current) => Math.min(current + 1, 5));
+    setStage((current) => Math.min(current + 1, stages.length - 1));
   }
 
   function previousStage() {
@@ -1190,9 +563,41 @@ export default function NewDevicePage() {
     setStage((current) => Math.max(current - 1, 0));
   }
 
-  // ------------------------------------------------------
-  // BUILD PAYLOAD
-  // ------------------------------------------------------
+  function buildCredentials(): Record<string, unknown> | undefined {
+    switch (connection.authType) {
+      case "basic":
+        return {
+          username: auth.username,
+          password: auth.password,
+        };
+
+      case "bearer":
+        return {
+          token: auth.token,
+        };
+
+      case "api_key":
+        return {
+          key: auth.apiKey,
+          headerName: auth.apiKeyHeader,
+        };
+
+      case "login_session":
+        return {
+          loginUrl: auth.loginUrl,
+          method: auth.loginMethod,
+          username: auth.username,
+          password: auth.password,
+          usernameField: auth.usernameField,
+          passwordField: auth.passwordField,
+          tokenJsonPath: auth.tokenJsonPath,
+          tokenHeaderName: auth.tokenHeaderName,
+        };
+
+      default:
+        return undefined;
+    }
+  }
 
   function buildPayload() {
     return {
@@ -1205,7 +610,6 @@ export default function NewDevicePage() {
         location: device.location.trim() || undefined,
         description: device.description.trim() || undefined,
       },
-
       connection: {
         name: connection.name.trim(),
         baseUrl: connection.baseUrl.trim().replace(/\/+$/, ""),
@@ -1213,7 +617,6 @@ export default function NewDevicePage() {
         verifyTls: connection.verifyTls,
         authType: connection.authType,
         credentials: buildCredentials(),
-
         endpoints: endpoints.map((endpoint) => ({
           name: endpoint.name.trim(),
           method: endpoint.method,
@@ -1224,9 +627,7 @@ export default function NewDevicePage() {
           responsePath: endpoint.responsePath.trim() || undefined,
         })),
       },
-
-      // Hanya parameter aktif yang dikirim sebagai konfigurasi telemetry.
-      parameters: enabledParameters.map((parameter) => ({
+      parameters: parameters.map((parameter) => ({
         code: parameter.code.trim(),
         name: parameter.name.trim(),
         dataType: parameter.dataType,
@@ -1238,17 +639,16 @@ export default function NewDevicePage() {
         valueTransform: parameter.valueTransform.trim() || undefined,
         priority: Number(parameter.priority),
         isPrimary: parameter.isPrimary,
-        enabled: parameter.enabled,
       })),
     };
   }
 
-  // ------------------------------------------------------
-  // CONNECTION TEST AFTER SAVE
-  // ------------------------------------------------------
-
   async function testConnection(deviceId: string) {
-    setTesting("connection");
+    if (protocol !== "rest") {
+      setError("Connection test untuk protokol ini belum tersedia di backend.");
+      return;
+    }
+    setTesting(true);
     setError("");
     setSuccess("");
     setTestResult(null);
@@ -1300,20 +700,22 @@ export default function NewDevicePage() {
 
       setError(message);
     } finally {
-      setTesting(null);
+      setTesting(false);
     }
   }
 
-  // ------------------------------------------------------
-  // SAVE DEVICE
-  // ------------------------------------------------------
-
   async function saveAndTestDevice() {
+    if (protocol !== "rest") {
+      setError(`${protocol.toUpperCase()} belum didukung oleh API penyimpanan saat ini. Konfigurasi wizard dapat ditinjau, tetapi belum bisa disimpan atau diuji.`);
+      return;
+    }
+    // Jika perangkat sudah tersimpan, cukup ulangi pengujian.
     if (savedDeviceId) {
       await testConnection(savedDeviceId);
       return;
     }
 
+    // Validasi semua tahap konfigurasi.
     for (let index = 0; index <= 4; index++) {
       const validation = validateStage(index);
 
@@ -1329,7 +731,9 @@ export default function NewDevicePage() {
         "Setelah tersimpan, sistem akan langsung menguji koneksi perangkat.",
     );
 
-    if (!confirmed) return;
+    if (!confirmed) {
+      return;
+    }
 
     setSaving(true);
     setError("");
@@ -1359,14 +763,16 @@ export default function NewDevicePage() {
 
       if (typeof deviceId !== "string" || !deviceId) {
         throw new Error(
-          "API tidak memberikan deviceId. Periksa daftar perangkat sebelum mencoba menyimpan ulang.",
+          "Perangkat mungkin sudah tersimpan, tetapi API tidak memberikan deviceId. Periksa daftar perangkat sebelum mencoba menyimpan ulang.",
         );
       }
 
+      // Simpan ID dari server, bukan meminta pengguna memasukkannya.
       setSavedDeviceId(deviceId);
       setSuccess("Perangkat berhasil disimpan. Menguji koneksi...");
-      setStage(5);
+      setStage(6);
 
+      // Pengujian memakai ID yang baru saja diterima.
       await testConnection(deviceId);
     } catch (err) {
       setError(
@@ -1388,16 +794,9 @@ export default function NewDevicePage() {
 
   const progress = ((stage + 1) / stages.length) * 100;
 
-  // ------------------------------------------------------
-  // RENDER
-  // ------------------------------------------------------
-
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-6 md:px-8">
       <div className="mx-auto max-w-6xl">
-
-        {/* HEADER */}
-
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <Link
@@ -1426,8 +825,6 @@ export default function NewDevicePage() {
           </div>
         </div>
 
-        {/* PROGRESS */}
-
         <div className="mb-6 h-2 overflow-hidden rounded-full bg-slate-200">
           <div
             className="h-full rounded-full bg-blue-600 transition-all duration-300"
@@ -1435,9 +832,7 @@ export default function NewDevicePage() {
           />
         </div>
 
-        {/* STAGE NAVIGATION */}
-
-        <div className="mb-6 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
+        <div className="mb-6 grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-7">
           {stages.map((item, index) => {
             const active = index === stage;
             const completed = index < stage;
@@ -1447,12 +842,7 @@ export default function NewDevicePage() {
                 key={item}
                 type="button"
                 onClick={() => {
-                  if (
-                    index < stage &&
-                    !savedDeviceId &&
-                    !saving &&
-                    !testing
-                  ) {
+                  if (index < stage && !savedDeviceId && !saving && !testing) {
                     setError("");
                     setStage(index);
                   }
@@ -1464,6 +854,10 @@ export default function NewDevicePage() {
                     : completed
                       ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                       : "border-slate-200 bg-white text-slate-400"
+                } ${
+                  index < stage && !savedDeviceId
+                    ? "cursor-pointer"
+                    : "cursor-default"
                 }`}
               >
                 <span
@@ -1477,14 +871,11 @@ export default function NewDevicePage() {
                 >
                   {completed ? <Check size={14} /> : index + 1}
                 </span>
-
                 <span className="font-medium leading-tight">{item}</span>
               </button>
             );
           })}
         </div>
-
-        {/* MAIN CARD */}
 
         <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 px-5 py-5 md:px-8">
@@ -1498,9 +889,6 @@ export default function NewDevicePage() {
           </div>
 
           <div className="space-y-6 px-5 py-6 md:px-8">
-
-            {/* STAGE 0: DEVICE INFORMATION */}
-
             {stage === 0 && (
               <div className="grid gap-5 md:grid-cols-2">
                 <Field
@@ -1509,7 +897,7 @@ export default function NewDevicePage() {
                   onChange={(value) => updateDevice("deviceKey", value)}
                   placeholder="e.g. CIRCUTOR-C6-001"
                   required
-                  tooltip="Identifier unik untuk membedakan perangkat di dalam NEXFIC."
+                  help="Unique identifier. Use letters, numbers, hyphens, or underscores."
                 />
 
                 <Field
@@ -1566,24 +954,37 @@ export default function NewDevicePage() {
               </div>
             )}
 
-            {/* STAGE 1: CONNECTION SETUP */}
-
             {stage === 1 && (
               <div className="grid gap-5 md:grid-cols-2">
                 <Field
                   label="Connection Name"
                   value={connection.name}
                   onChange={(value) => updateConnection("name", value)}
+                  placeholder="Primary Connection"
                   required
                 />
 
                 <SelectField
                   label="Protocol"
-                  value="rest"
-                  onChange={() => undefined}
-                  options={[{ label: "REST API", value: "rest" }]}
+                  value={protocol}
+                  onChange={(value) => {
+                    const next = value as Protocol;
+                    setProtocol(next);
+                    updateConnection("name", next === "rest" ? "Primary REST Connection" : next === "http_push" ? "Primary HTTP Push Connection" : next === "mqtt" ? "Primary MQTT Connection" : "Primary Modbus Connection");
+                    setError("");
+                    setSuccess("");
+                  }}
+                  options={[
+                    { label: "REST API Pull", value: "rest" },
+                    { label: "HTTP Push", value: "http_push" },
+                    { label: "MQTT", value: "mqtt" },
+                    { label: "Modbus TCP / RTU", value: "modbus" },
+                  ]}
+                  help="Pilih cara komunikasi perangkat dengan NEXFIC. REST API Pull tetap menggunakan alur konfigurasi lama."
                 />
 
+                {protocol === "rest" && (
+                  <>
                 <div className="md:col-span-2">
                   <Field
                     label="Base URL"
@@ -1591,8 +992,7 @@ export default function NewDevicePage() {
                     onChange={(value) => updateConnection("baseUrl", value)}
                     placeholder="http://192.168.0.108"
                     required
-                    help="Example: http://192.168.0.108 or http://host.docker.internal:8080"
-                    tooltip="Alamat utama API perangkat. Pastikan alamat dapat dijangkau dari backend NEXFIC."
+                    help="Example: http://192.168.0.108 or https://device.example.com"
                   />
                 </div>
 
@@ -1603,6 +1003,7 @@ export default function NewDevicePage() {
                   onChange={(value) =>
                     updateConnection("timeoutMs", Number(value))
                   }
+                  placeholder="10000"
                 />
 
                 <div className="flex items-center">
@@ -1617,21 +1018,82 @@ export default function NewDevicePage() {
                     />
 
                     <span>
-                      <span className="text-sm font-medium text-slate-800">
+                      <span className="block text-sm font-medium text-slate-800">
                         Verify TLS Certificate
                       </span>
                       <span className="block text-xs text-slate-500">
-                        Validate HTTPS server certificate.
+                        Validate the server certificate for HTTPS connections.
                       </span>
                     </span>
                   </label>
                 </div>
+                  </>
+                )}
+
+                {protocol === "http_push" && (
+                  <div className="md:col-span-2 space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <div>
+                      <h3 className="font-semibold text-slate-900">HTTP Push Receiver</h3>
+                      <p className="mt-1 text-sm text-slate-600">Perangkat atau gateway mengirim data ke NEXFIC menggunakan HTTP POST. NEXFIC tidak melakukan polling ke perangkat.</p>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <Field label="Ingest Path" value={pushConfig.ingestPath} onChange={(v) => updatePush("ingestPath", v)} placeholder="/api/v1/ingest" required />
+                      <SelectField label="Transport" value={pushConfig.transport} onChange={(v) => updatePush("transport", v)} options={[{label:"HTTPS (recommended)",value:"https"},{label:"HTTP (local testing)",value:"http"}]} />
+                      <Field label="Send Interval (ms)" type="number" value={pushConfig.intervalMs} onChange={(v) => updatePush("intervalMs", Number(v))} />
+                      <SelectField label="Payload Format" value={pushConfig.payloadFormat} onChange={(v) => updatePush("payloadFormat", v)} options={[{label:"JSON",value:"json"}]} />
+                      <SelectField label="Authentication" value={pushConfig.authMethod} onChange={(v) => updatePush("authMethod", v)} options={[{label:"Bearer API Key",value:"bearer"},{label:"X-API-Key Header",value:"api_key"}]} />
+                    </div>
+                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">NEXFIC akan menyediakan API Key dan spesifikasi payload setelah endpoint HTTP Push diimplementasikan. Jangan gunakan Device Key sebagai API Key.</div>
+                  </div>
+                )}
+
+                {protocol === "mqtt" && (
+                  <div className="md:col-span-2 space-y-4 rounded-xl border border-slate-200 p-4">
+                    <div><h3 className="font-semibold text-slate-900">MQTT Broker Configuration</h3><p className="mt-1 text-sm text-slate-500">Konfigurasi koneksi broker dan topic telemetry.</p></div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <Field label="Broker URL" value={mqttConfig.brokerUrl} onChange={(v) => updateMqtt("brokerUrl", v)} placeholder="mqtt://192.168.1.10" required />
+                      <Field label="Broker Port" type="number" value={mqttConfig.port} onChange={(v) => updateMqtt("port", Number(v))} />
+                      <Field label="Client ID" value={mqttConfig.clientId} onChange={(v) => updateMqtt("clientId", v)} required />
+                      <Field label="Publish / Subscribe Topic" value={mqttConfig.topic} onChange={(v) => updateMqtt("topic", v)} required />
+                      <SelectField label="Quality of Service" value={String(mqttConfig.qos)} onChange={(v) => updateMqtt("qos", Number(v) as 0 | 1 | 2)} options={[{label:"0 — At most once",value:"0"},{label:"1 — At least once",value:"1"},{label:"2 — Exactly once",value:"2"}]} />
+                      <Field label="Keep Alive (seconds)" type="number" value={mqttConfig.keepAliveSeconds} onChange={(v) => updateMqtt("keepAliveSeconds", Number(v))} />
+                      <Field label="Username (optional)" value={mqttConfig.username} onChange={(v) => updateMqtt("username", v)} />
+                      <Field label="Password (optional)" type="password" value={mqttConfig.password} onChange={(v) => updateMqtt("password", v)} />
+                    </div>
+                    <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={mqttConfig.tls} onChange={(e) => updateMqtt("tls", e.target.checked)} className="accent-blue-600" /> Enable TLS (MQTTS)</label>
+                    <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={mqttConfig.cleanSession} onChange={(e) => updateMqtt("cleanSession", e.target.checked)} className="accent-blue-600" /> Clean Session</label>
+                  </div>
+                )}
+
+                {protocol === "modbus" && (
+                  <div className="md:col-span-2 space-y-4 rounded-xl border border-slate-200 p-4">
+                    <div><h3 className="font-semibold text-slate-900">Modbus Configuration</h3><p className="mt-1 text-sm text-slate-500">Pilih Modbus TCP melalui Ethernet atau Modbus RTU melalui serial/RS-485.</p></div>
+                    <SelectField label="Connection Mode" value={modbusConfig.mode} onChange={(v) => updateModbus("mode", v as "tcp" | "rtu")} options={[{label:"Modbus TCP",value:"tcp"},{label:"Modbus RTU (RS-485)",value:"rtu"}]} />
+                    {modbusConfig.mode === "tcp" ? (
+                      <div className="grid gap-4 md:grid-cols-2"><Field label="Host / IP Address" value={modbusConfig.host} onChange={(v) => updateModbus("host", v)} placeholder="192.168.1.100" required /><Field label="TCP Port" type="number" value={modbusConfig.port} onChange={(v) => updateModbus("port", Number(v))} /></div>
+                    ) : (
+                      <div className="grid gap-4 md:grid-cols-2"><Field label="Serial Port (gateway)" value={modbusConfig.host} onChange={(v) => updateModbus("host", v)} placeholder="/dev/ttyUSB0" required /><Field label="Baud Rate" type="number" value={modbusConfig.baudRate} onChange={(v) => updateModbus("baudRate", Number(v))} /><SelectField label="Parity" value={modbusConfig.parity} onChange={(v) => updateModbus("parity", v)} options={[{label:"None",value:"none"},{label:"Even",value:"even"},{label:"Odd",value:"odd"}]} /><SelectField label="Stop Bits" value={String(modbusConfig.stopBits)} onChange={(v) => updateModbus("stopBits", Number(v))} options={[{label:"1",value:"1"},{label:"2",value:"2"}]} /></div>
+                    )}
+                    <div className="grid gap-4 md:grid-cols-2"><Field label="Unit / Slave ID" type="number" value={modbusConfig.unitId} onChange={(v) => updateModbus("unitId", Number(v))} /><Field label="Response Timeout (ms)" type="number" value={modbusConfig.timeoutMs} onChange={(v) => updateModbus("timeoutMs", Number(v))} /><SelectField label="Function Code" value={modbusConfig.functionCode} onChange={(v) => updateModbus("functionCode", v)} options={[{label:"01 — Read Coils",value:"01"},{label:"02 — Read Discrete Inputs",value:"02"},{label:"03 — Read Holding Registers",value:"03"},{label:"04 — Read Input Registers",value:"04"}]} /><Field label="Register Start Address" type="number" value={modbusConfig.registerStart} onChange={(v) => updateModbus("registerStart", Number(v))} /><Field label="Register Count" type="number" value={modbusConfig.registerCount} onChange={(v) => updateModbus("registerCount", Number(v))} /><SelectField label="Byte / Word Order" value={modbusConfig.byteOrder} onChange={(v) => updateModbus("byteOrder", v)} options={[{label:"ABCD",value:"ABCD"},{label:"BADC",value:"BADC"},{label:"CDAB",value:"CDAB"},{label:"DCBA",value:"DCBA"}]} /></div>
+                  </div>
+                )}
+
               </div>
             )}
 
-            {/* STAGE 2: API ENDPOINTS */}
+            {stage === 2 && protocol !== "rest" && (
+              <div className="space-y-5">
+                <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
+                  <h3 className="font-semibold text-blue-900">{protocol === "http_push" ? "HTTP Push Payload" : protocol === "mqtt" ? "MQTT Message Format" : "Modbus Register Mapping"}</h3>
+                  <p className="mt-1 text-sm text-blue-800">{protocol === "http_push" ? "Gateway mengirim JSON berisi deviceKey, timestamp, status sumber, dan daftar parameter ke endpoint ingest NEXFIC." : protocol === "mqtt" ? "Tentukan topic telemetry dan format JSON yang akan dipublikasikan perangkat. Mapping topic per parameter akan diaktifkan saat MQTT adapter tersedia." : "Tentukan alamat register, tipe data, function code, scaling, dan urutan byte sesuai dokumentasi perangkat Modbus."}</p>
+                </div>
+                {protocol === "http_push" && <pre className="overflow-x-auto rounded-xl bg-slate-950 p-4 text-xs leading-6 text-emerald-300">{JSON.stringify({ deviceKey: device.deviceKey || "YOUR_DEVICE_KEY", timestamp: "2026-01-01T00:00:00.000Z", sourceStatus: "online", data: { voltage_l1: 230.4, current_l1: 4.2 } }, null, 2)}</pre>}
+                {protocol === "mqtt" && <div className="rounded-xl border border-slate-200 p-4 text-sm"><p className="font-medium text-slate-800">Topic</p><code className="mt-2 block break-all text-blue-700">{mqttConfig.topic.replace("{deviceKey}", device.deviceKey || "YOUR_DEVICE_KEY")}</code><p className="mt-3 text-slate-500">QoS {mqttConfig.qos} · Keep Alive {mqttConfig.keepAliveSeconds}s · {mqttConfig.tls ? "TLS enabled" : "TLS disabled"}</p></div>}
+                {protocol === "modbus" && <div className="rounded-xl border border-slate-200 p-4 text-sm"><p className="font-medium text-slate-800">Read Plan</p><p className="mt-2 text-slate-600">Function {modbusConfig.functionCode} · Start {modbusConfig.registerStart} · Count {modbusConfig.registerCount} · Unit ID {modbusConfig.unitId}</p><p className="mt-1 text-xs text-slate-500">Register addresses and data decoding will be mapped in the next Modbus configuration implementation.</p></div>}
+              </div>
+            )}
 
-            {stage === 2 && (
+            {stage === 2 && protocol === "rest" && (
               <div className="space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -1639,14 +1101,14 @@ export default function NewDevicePage() {
                       REST API Endpoints
                     </h3>
                     <p className="mt-1 text-sm text-slate-500">
-                      Define all API paths that NEXFIC will read.
+                      Define the API paths used to retrieve device data.
                     </p>
                   </div>
 
                   <button
                     type="button"
                     onClick={addEndpoint}
-                    className="inline-flex items-center gap-2 rounded-xl border border-blue-200 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50"
+                    className="inline-flex items-center gap-2 rounded-xl border border-blue-200 px-3 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-50"
                   >
                     <Plus size={16} />
                     Add Endpoint
@@ -1655,7 +1117,7 @@ export default function NewDevicePage() {
 
                 {endpoints.map((endpoint, index) => (
                   <div
-                    key={`${endpoint.name}-${index}`}
+                    key={index}
                     className="space-y-4 rounded-xl border border-slate-200 p-4"
                   >
                     <div className="flex items-center justify-between">
@@ -1711,10 +1173,7 @@ export default function NewDevicePage() {
                           updateEndpoint(index, "method", value)
                         }
                         options={["GET", "POST", "PUT", "PATCH", "DELETE"].map(
-                          (method) => ({
-                            label: method,
-                            value: method,
-                          }),
+                          (method) => ({ label: method, value: method }),
                         )}
                       />
 
@@ -1739,6 +1198,7 @@ export default function NewDevicePage() {
                             Number(value),
                           )
                         }
+                        placeholder="5000"
                       />
 
                       <SelectField
@@ -1761,7 +1221,7 @@ export default function NewDevicePage() {
                           updateEndpoint(index, "responsePath", value)
                         }
                         placeholder="data.measurements"
-                        help="Path to the main data object inside the response."
+                        help="Optional path to the response data."
                       />
                     </div>
                   </div>
@@ -1769,9 +1229,16 @@ export default function NewDevicePage() {
               </div>
             )}
 
-            {/* STAGE 3: AUTHENTICATION */}
+            {stage === 3 && protocol !== "rest" && (
+              <div className="space-y-5">
+                {protocol === "http_push" && <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900"><h3 className="font-semibold">Device Authentication</h3><p className="mt-1">Setelah backend HTTP Push tersedia, NEXFIC akan membuat API Key khusus untuk koneksi ini. API Key akan ditampilkan satu kali dan dikirim oleh gateway melalui Authorization: Bearer atau X-API-Key.</p><p className="mt-2 font-mono">Authorization: Bearer &lt;DEVICE_API_KEY&gt;</p></div>}
+                {protocol === "mqtt" && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><h3 className="font-semibold">MQTT Credentials</h3><p className="mt-1">Username dan password broker dapat diisi pada tahap Connection Setup. Penyimpanan terenkripsi dan pengujian broker belum aktif sampai MQTT backend diimplementasikan.</p></div>}
+                {protocol === "modbus" && <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700"><h3 className="font-semibold">Modbus Security</h3><p className="mt-1">Modbus TCP/RTU umumnya tidak menyediakan autentikasi bawaan. Batasi akses jaringan ke perangkat dan gunakan gateway/jaringan tersegmentasi. TLS tidak tersedia pada Modbus TCP standar.</p></div>}
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Konfigurasi ini masih berupa draft wizard. Backend protokol belum tersedia; kredensial tidak akan dikirim atau disimpan.</div>
+              </div>
+            )}
 
-            {stage === 3 && (
+            {stage === 3 && protocol === "rest" && (
               <div className="space-y-5">
                 <SelectField
                   label="Authentication Method"
@@ -1802,6 +1269,7 @@ export default function NewDevicePage() {
                       onChange={(value) => updateAuth("username", value)}
                       required
                     />
+
                     <Field
                       label="Password"
                       type="password"
@@ -1819,6 +1287,7 @@ export default function NewDevicePage() {
                     value={auth.token}
                     onChange={(value) => updateAuth("token", value)}
                     required
+                    help="Token is submitted separately and encrypted by the server."
                   />
                 )}
 
@@ -1831,6 +1300,7 @@ export default function NewDevicePage() {
                       onChange={(value) => updateAuth("apiKey", value)}
                       required
                     />
+
                     <Field
                       label="Header Name"
                       value={auth.apiKeyHeader}
@@ -1838,6 +1308,7 @@ export default function NewDevicePage() {
                         updateAuth("apiKeyHeader", value)
                       }
                       required
+                      help="Example: X-API-Key"
                     />
                   </div>
                 )}
@@ -1849,7 +1320,7 @@ export default function NewDevicePage() {
                         label="Login URL"
                         value={auth.loginUrl}
                         onChange={(value) => updateAuth("loginUrl", value)}
-                        placeholder="/api/v1/login"
+                        placeholder="http://192.168.0.108/api/v1/login"
                         required
                       />
                     </div>
@@ -1922,534 +1393,288 @@ export default function NewDevicePage() {
                 <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
                   <ShieldCheck className="mt-0.5 shrink-0" size={18} />
                   <p>
-                    Credential values are sent to the backend for endpoint
-                    testing and secure storage. Do not expose credentials in
-                    API responses or logs.
+                    Credential values are sent to the server for encryption.
+                    They are not placed in endpoint headers or saved in browser
+                    storage.
                   </p>
                 </div>
               </div>
             )}
 
-            {/* STAGE 4: DATA MAPPING */}
+            {stage === 4 && protocol !== "rest" && (
+              <div className="space-y-5">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
+                  <h3 className="font-semibold text-slate-900">Parameter Mapping</h3>
+                  <p className="mt-1 text-sm text-slate-600">{protocol === "http_push" ? "Nama parameter dalam JSON data akan dicocokkan dengan Parameter Code NEXFIC. Mapping detail akan tersedia setelah endpoint ingest selesai." : protocol === "mqtt" ? "Setiap parameter akan dapat dipetakan dari topic dan JSON path payload MQTT." : "Setiap parameter akan dapat dipetakan ke register address, function code, data type, byte order, dan scaling."}</p>
+                  <p className="mt-3 text-xs text-slate-500">Anda dapat menambahkan definisi parameter setelah adapter protokol diaktifkan. Wizard ini tidak mengirim konfigurasi yang belum didukung ke API saat ini.</p>
+                </div>
+              </div>
+            )}
 
-            {stage === 4 && (
-              <div className="space-y-6">
+            {stage === 4 && protocol === "rest" && (
+              <div className="space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="font-medium text-slate-900">
-                      Automatic API Discovery
+                      Device Parameters
                     </h3>
                     <p className="mt-1 text-sm text-slate-500">
-                      Test each endpoint. NEXFIC will discover API fields and
-                      generate parameter forms automatically.
+                      Map values from an endpoint response to platform parameters.
                     </p>
                   </div>
 
                   <button
                     type="button"
-                    onClick={testAllEndpoints}
-                    disabled={Boolean(testing) || activeEndpoints.length === 0}
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    onClick={addParameter}
+                    className="inline-flex items-center gap-2 rounded-xl border border-blue-200 px-3 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-50"
                   >
-                    <RefreshCw
-                      size={16}
-                      className={testing ? "animate-spin" : ""}
-                    />
-                    Test All Endpoints
+                    <Plus size={16} />
+                    Add Parameter
                   </button>
                 </div>
 
-                {/* ENDPOINT TEST CARDS */}
-
-                <div className="space-y-4">
-                  {endpoints.map((endpoint) => {
-                    const result = endpointTests[endpoint.name];
-                    const isExpanded = expandedResponses[endpoint.name];
-
-                    return (
-                      <div
-                        key={endpoint.name}
-                        className="overflow-hidden rounded-xl border border-slate-200"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h4 className="font-semibold text-slate-900">
-                                {endpoint.name}
-                              </h4>
-
-                              <span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">
-                                {endpoint.method}
-                              </span>
-
-                              {result && (
-                                <span
-                                  className={`rounded-full px-2 py-1 text-[10px] font-medium ${
-                                    result.success
-                                      ? "bg-emerald-100 text-emerald-700"
-                                      : "bg-red-100 text-red-700"
-                                  }`}
-                                >
-                                  {result.success ? "Test Passed" : "Failed"}
-                                </span>
-                              )}
-                            </div>
-
-                            <p className="mt-1 break-all text-xs text-slate-500">
-                              {endpoint.path}
-                            </p>
-
-                            {result?.httpStatus && (
-                              <p className="mt-1 text-xs text-slate-500">
-                                HTTP {result.httpStatus}
-                                {result.responseTimeMs !== undefined
-                                  ? ` · ${result.responseTimeMs} ms`
-                                  : ""}
-                              </p>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <label className="flex items-center gap-2 text-xs text-slate-600">
-                              <input
-                                type="checkbox"
-                                checked={endpoint.enabled}
-                                onChange={(event) => {
-                                  const index = endpoints.findIndex(
-                                    (item) => item.name === endpoint.name,
-                                  );
-
-                                  if (index !== -1) {
-                                    updateEndpoint(
-                                      index,
-                                      "enabled",
-                                      event.target.checked,
-                                    );
-                                  }
-                                }}
-                                className="accent-blue-600"
-                              />
-                              Enabled
-                            </label>
-
-                            <button
-                              type="button"
-                              onClick={() => testEndpoint(endpoint)}
-                              disabled={!endpoint.enabled || Boolean(testing)}
-                              className="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50"
-                            >
-                              <Wifi size={14} />
-                              {testing === endpoint.name
-                                ? "Testing..."
-                                : result
-                                  ? "Test Again"
-                                  : "Test Endpoint"}
-                            </button>
-                          </div>
-                        </div>
-
-                        {result && (
-                          <div className="border-t border-slate-100 bg-slate-50 p-4">
-                            <div
-                              className={`flex items-start gap-2 text-sm ${
-                                result.success
-                                  ? "text-emerald-700"
-                                  : "text-red-700"
-                              }`}
-                            >
-                              {result.success ? (
-                                <CheckCircle2 size={17} className="mt-0.5" />
-                              ) : (
-                                <CircleAlert size={17} className="mt-0.5" />
-                              )}
-
-                              <p>{result.message}</p>
-                            </div>
-
-                            {result.success && (
-                              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs text-slate-500">
-                                  Response received
-                                </span>
-
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setExpandedResponses((current) => ({
-                                      ...current,
-                                      [endpoint.name]: !current[endpoint.name],
-                                    }))
-                                  }
-                                  className="inline-flex items-center gap-2 text-xs font-medium text-blue-700 hover:text-blue-900"
-                                >
-                                  <Code2 size={14} />
-                                  {isExpanded
-                                    ? "Hide Response"
-                                    : "View Response"}
-                                </button>
-                              </div>
-                            )}
-
-                            {isExpanded && result.success && (
-                              <pre className="mt-3 max-h-80 overflow-auto rounded-lg bg-slate-950 p-4 text-xs leading-5 text-emerald-300">
-                                {JSON.stringify(
-                                  result.responseBody,
-                                  null,
-                                  2,
-                                )}
-                              </pre>
-                            )}
-
-                            {result.error && (
-                              <p className="mt-2 text-xs text-red-700">
-                                {result.error}
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {discoveryMessage && (
-                  <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">
-                    <div className="flex items-start gap-2">
-                      <Info size={17} className="mt-0.5 shrink-0" />
-                      {discoveryMessage}
-                    </div>
+                {parameters.length === 0 && (
+                  <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 py-8 text-center">
+                    <p className="text-sm font-medium text-slate-700">
+                      No parameters configured
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      You can add mappings now or configure them later from Device Detail.
+                    </p>
                   </div>
                 )}
 
-                {/* DISCOVERED PARAMETERS */}
+                {parameters.map((parameter, index) => (
+                  <div
+                    key={index}
+                    className="space-y-4 rounded-xl border border-slate-200 p-4"
+                  >
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-sm font-semibold text-slate-800">
+                        Parameter {index + 1}
+                      </h4>
 
-                <div className="border-t border-slate-200 pt-6">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h3 className="font-semibold text-slate-900">
-                        Discovered Parameters
-                      </h3>
-                      <p className="mt-1 text-sm text-slate-500">
-                        Rename each value and define its unit for NEXFIC.
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={addManualParameter}
-                      className="inline-flex items-center gap-2 rounded-xl border border-blue-200 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50"
-                    >
-                      <Plus size={16} />
-                      Add Custom Parameter
-                    </button>
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap gap-2 text-xs">
-                    <span className="rounded-full bg-slate-100 px-3 py-1.5 text-slate-600">
-                      {parameters.length} discovered/configured
-                    </span>
-                    <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-emerald-700">
-                      {enabledParameters.length} enabled
-                    </span>
-                    <span className="rounded-full bg-slate-100 px-3 py-1.5 text-slate-600">
-                      {parameters.filter((p) => !p.found && p.discovered).length}{" "}
-                      not found in latest test
-                    </span>
-                  </div>
-
-                  {parameters.length === 0 && (
-                    <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 py-10 text-center">
-                      <Database
-                        size={30}
-                        className="mx-auto text-slate-400"
-                      />
-                      <p className="mt-3 text-sm font-medium text-slate-700">
-                        No parameters discovered yet
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Test an endpoint to automatically generate mapping
-                        forms.
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="mt-4 space-y-4">
-                    {parameters.map((parameter, index) => (
-                      <div
-                        key={`${parameter.endpointName}-${parameter.externalKey}-${index}`}
-                        className={`rounded-xl border p-4 ${
-                          parameter.enabled
-                            ? "border-slate-200 bg-white"
-                            : "border-slate-200 bg-slate-50 opacity-75"
-                        }`}
+                      <button
+                        type="button"
+                        onClick={() => removeParameter(index)}
+                        className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        title="Remove parameter"
                       >
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h4 className="font-semibold text-slate-900">
-                                {parameter.externalKey || "Custom Parameter"}
-                              </h4>
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
 
-                              {parameter.discovered && (
-                                <span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-medium text-blue-700">
-                                  API Discovered
-                                </span>
-                              )}
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <Field
+                        label="Parameter Code"
+                        value={parameter.code}
+                        onChange={(value) =>
+                          updateParameter(index, "code", value)
+                        }
+                        placeholder="voltage_l1"
+                        required
+                      />
 
-                              {!parameter.found && parameter.discovered && (
-                                <span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-medium text-amber-800">
-                                  Not Found
-                                </span>
-                              )}
-                            </div>
+                      <Field
+                        label="Parameter Name"
+                        value={parameter.name}
+                        onChange={(value) =>
+                          updateParameter(index, "name", value)
+                        }
+                        placeholder="Voltage L1"
+                        required
+                      />
 
-                            <p className="mt-1 break-all text-xs text-slate-500">
-                              {parameter.endpointName || "No source endpoint"}
-                              {" · "}
-                              {parameter.jsonPath || "No JSON Path"}
-                            </p>
-                          </div>
+                      <SelectField
+                        label="Data Type"
+                        value={parameter.dataType}
+                        onChange={(value) =>
+                          updateParameter(index, "dataType", value as DataType)
+                        }
+                        options={[
+                          { label: "Number", value: "number" },
+                          { label: "Integer", value: "integer" },
+                          { label: "String", value: "string" },
+                          { label: "Boolean", value: "boolean" },
+                          { label: "JSON", value: "json" },
+                        ]}
+                      />
 
-                          <div className="flex items-center gap-3">
-                            <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
-                              <input
-                                type="checkbox"
-                                checked={parameter.enabled}
-                                onChange={(event) =>
-                                  updateParameter(
-                                    index,
-                                    "enabled",
-                                    event.target.checked,
-                                  )
-                                }
-                                className="h-4 w-4 accent-blue-600"
-                              />
-                              Use this value
-                            </label>
+                      <Field
+                        label="Unit"
+                        value={parameter.unit}
+                        onChange={(value) =>
+                          updateParameter(index, "unit", value)
+                        }
+                        placeholder="V, A, kW, Hz"
+                      />
 
-                            <button
-                              type="button"
-                              onClick={() => removeParameter(index)}
-                              className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                              title="Remove parameter"
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          </div>
-                        </div>
+                      <SelectField
+                        label="Source Endpoint"
+                        value={parameter.endpointName}
+                        onChange={(value) =>
+                          updateParameter(index, "endpointName", value)
+                        }
+                        options={endpoints
+                          .filter((endpoint) => endpoint.enabled)
+                          .map((endpoint) => ({
+                            label: endpoint.name,
+                            value: endpoint.name,
+                          }))}
+                      />
 
-                        <div className="mt-4 grid gap-4 md:grid-cols-2">
-                          <Field
-                            label="Parameter Code"
-                            value={parameter.code}
-                            onChange={(value) =>
-                              updateParameter(index, "code", value)
-                            }
-                            placeholder="voltage_l1"
-                            required={parameter.enabled}
-                            tooltip="Identitas unik parameter untuk penyimpanan telemetry. Sebaiknya jangan diubah setelah data mulai tersimpan."
-                          />
+                      <Field
+                        label="External Key"
+                        value={parameter.externalKey}
+                        onChange={(value) =>
+                          updateParameter(index, "externalKey", value)
+                        }
+                        placeholder="Voltage"
+                      />
 
-                          <Field
-                            label="Parameter Name"
-                            value={parameter.name}
-                            onChange={(value) =>
-                              updateParameter(index, "name", value)
-                            }
-                            placeholder="Voltage L1"
-                            required={parameter.enabled}
-                            tooltip="Nama yang akan ditampilkan di dashboard dan detail perangkat. Bebas ditentukan user."
-                          />
+                      <div className="md:col-span-2">
+                        <Field
+                          label="JSON Path"
+                          value={parameter.jsonPath}
+                          onChange={(value) =>
+                            updateParameter(index, "jsonPath", value)
+                          }
+                          placeholder="data.measurements.voltage"
+                          required
+                          help="Path to the value inside the endpoint response."
+                        />
+                      </div>
 
-                          <SelectField
-                            label="Data Type"
-                            value={parameter.dataType}
-                            onChange={(value) =>
-                              updateParameter(
-                                index,
-                                "dataType",
-                                value as DataType,
-                              )
-                            }
-                            options={[
-                              { label: "Number", value: "number" },
-                              { label: "Integer", value: "integer" },
-                              { label: "String", value: "string" },
-                              { label: "Boolean", value: "boolean" },
-                              { label: "JSON", value: "json" },
-                            ]}
-                          />
+                      <Field
+                        label="Value Transform (optional)"
+                        value={parameter.valueTransform}
+                        onChange={(value) =>
+                          updateParameter(index, "valueTransform", value)
+                        }
+                        placeholder="e.g. value / 1000"
+                      />
 
-                          <Field
-                            label="Unit"
-                            value={parameter.unit}
-                            onChange={(value) =>
-                              updateParameter(index, "unit", value)
-                            }
-                            placeholder="V, A, kW, Hz"
-                            tooltip="Satuan ditentukan user, misalnya V, A, kW, Hz, atau tanpa satuan."
-                          />
+                      <Field
+                        label="Priority"
+                        type="number"
+                        value={parameter.priority}
+                        onChange={(value) =>
+                          updateParameter(index, "priority", Number(value))
+                        }
+                      />
 
-                          <SelectField
-                            label="Source Endpoint"
-                            value={parameter.endpointName}
-                            onChange={(value) =>
-                              updateParameter(index, "endpointName", value)
-                            }
-                            options={[
-                              { label: "Select endpoint", value: "" },
-                              ...activeEndpoints.map((endpoint) => ({
-                                label: endpoint.name,
-                                value: endpoint.name,
-                              })),
-                            ]}
-                          />
+                      <div className="md:col-span-2">
+                        <TextAreaField
+                          label="Description"
+                          value={parameter.description}
+                          onChange={(value) =>
+                            updateParameter(index, "description", value)
+                          }
+                          placeholder="Parameter description..."
+                          rows={2}
+                        />
+                      </div>
 
-                          <Field
-                            label="External Key"
-                            value={parameter.externalKey}
-                            onChange={(value) =>
-                              updateParameter(index, "externalKey", value)
-                            }
-                            placeholder="Voltage"
-                            tooltip="Nama key atau identitas asli dari API perangkat."
-                          />
+                      <label className="flex items-center gap-2 text-sm text-slate-600 md:col-span-2">
+                        <input
+                          type="checkbox"
+                          checked={parameter.isPrimary}
+                          onChange={(event) =>
+                            updateParameter(
+                              index,
+                              "isPrimary",
+                              event.target.checked,
+                            )
+                          }
+                          className="accent-blue-600"
+                        />
+                        Set as primary source
+                      </label>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
-                          <div className="md:col-span-2">
-                            <Field
-                              label="JSON Path"
-                              value={parameter.jsonPath}
-                              onChange={(value) =>
-                                updateParameter(index, "jsonPath", value)
-                              }
-                              placeholder="$.measurements.voltage"
-                              required={parameter.enabled}
-                              tooltip="Jalur untuk mengambil nilai dari response API. Untuk array CIRCUTOR, path menggunakan filter berdasarkan Name."
-                            />
-                          </div>
+            {stage === 5 && protocol !== "rest" && (
+              <div className="space-y-5">
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-5">
+                  <h3 className="font-semibold text-amber-900">Backend Adapter Not Implemented</h3>
+                  <p className="mt-2 text-sm leading-6 text-amber-800">Konfigurasi {protocol.toUpperCase()} sudah tersedia sebagai rancangan wizard, tetapi API penyimpanan, connection test, dan worker belum mendukung protokol ini. Tombol simpan dinonaktifkan agar tidak membuat record yang tidak konsisten.</p>
+                </div>
+                <div className="rounded-xl border border-slate-200 p-5 text-sm"><h3 className="font-semibold text-slate-900">Device Summary</h3><p className="mt-2 text-slate-600">{device.name || "Unnamed Device"} · {device.deviceKey || "No Device Key"}</p><p className="mt-1 text-slate-600">Protocol: {protocol.toUpperCase()}</p></div>
+              </div>
+            )}
 
-                          <Field
-                            label="Value Transform (optional)"
-                            value={parameter.valueTransform}
-                            onChange={(value) =>
-                              updateParameter(
-                                index,
-                                "valueTransform",
-                                value,
-                              )
-                            }
-                            placeholder="value / 1000"
-                          />
+            {stage === 5 && protocol === "rest" && (
+              <div className="space-y-5">
+                <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
+                  <div className="flex items-start gap-3">
+                    <Wifi
+                      className="mt-0.5 shrink-0 text-blue-700"
+                      size={20}
+                    />
+                    <div>
+                      <h3 className="font-semibold text-blue-900">
+                        Save & Test Connection
+                      </h3>
+                      <p className="mt-1 text-sm leading-6 text-blue-800">
+                        Konfigurasi akan disimpan terlebih dahulu. Sistem
+                        mengambil Device ID secara otomatis, kemudian menguji
+                        koneksi ke perangkat melalui endpoint REST API.
+                      </p>
+                    </div>
+                  </div>
+                </div>
 
-                          <Field
-                            label="Priority"
-                            type="number"
-                            value={parameter.priority}
-                            onChange={(value) =>
-                              updateParameter(
-                                index,
-                                "priority",
-                                Number(value),
-                              )
-                            }
-                          />
+                <div className="rounded-xl border border-slate-200 p-5">
+                  <h3 className="font-semibold text-slate-900">
+                    Configuration Checklist
+                  </h3>
 
-                          <div className="md:col-span-2">
-                            <TextAreaField
-                              label="Description"
-                              value={parameter.description}
-                              onChange={(value) =>
-                                updateParameter(
-                                  index,
-                                  "description",
-                                  value,
-                                )
-                              }
-                              placeholder="Describe this parameter..."
-                              rows={2}
-                            />
-                          </div>
-
-                          <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-3">
-                            <label className="flex items-center gap-2 text-sm text-slate-600">
-                              <input
-                                type="checkbox"
-                                checked={parameter.isPrimary}
-                                onChange={(event) =>
-                                  updateParameter(
-                                    index,
-                                    "isPrimary",
-                                    event.target.checked,
-                                  )
-                                }
-                                className="accent-blue-600"
-                              />
-                              Set as primary source
-                            </label>
-
-                            <div className="text-right text-xs text-slate-500">
-                              Sample value:{" "}
-                              <span className="font-mono font-medium text-slate-700">
-                                {parameter.sampleValue === undefined
-                                  ? "—"
-                                  : typeof parameter.sampleValue === "object"
-                                    ? JSON.stringify(parameter.sampleValue)
-                                    : String(parameter.sampleValue)}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
+                  <div className="mt-4 space-y-3 text-sm">
+                    {[
+                      [
+                        "Device Information",
+                        Boolean(device.deviceKey && device.name),
+                      ],
+                      ["Base URL", Boolean(connection.baseUrl)],
+                      [
+                        "REST Endpoint",
+                        endpoints.some((endpoint) => endpoint.enabled),
+                      ],
+                      ["Authentication", Boolean(connection.authType)],
+                      ["Parameter Mapping", true],
+                    ].map(([label, valid]) => (
+                      <div
+                        key={String(label)}
+                        className="flex items-center justify-between border-b border-slate-100 pb-3 last:border-0 last:pb-0"
+                      >
+                        <span className="text-slate-600">{String(label)}</span>
+                        <span
+                          className={
+                            valid
+                              ? "font-medium text-emerald-700"
+                              : "font-medium text-red-600"
+                          }
+                        >
+                          {valid ? "Configured" : "Incomplete"}
+                        </span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                {/* DISCOVERY HELP */}
-
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <div className="flex items-start gap-3">
-                    <Info
-                      size={18}
-                      className="mt-0.5 shrink-0 text-blue-600"
-                    />
-                    <div className="text-sm text-slate-600">
-                      <p className="font-medium text-slate-800">
-                        How automatic mapping works
-                      </p>
-                      <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-5">
-                        <li>
-                          API Key and JSON Path are discovered automatically.
-                        </li>
-                        <li>
-                          Parameter Name, Code, and Unit remain controlled by
-                          the user.
-                        </li>
-                        <li>
-                          Disabled parameters are excluded from the save
-                          payload.
-                        </li>
-                        <li>
-                          Existing mappings are retained when an endpoint is
-                          tested again.
-                        </li>
-                        <li>
-                          Fields not found in the latest response are marked
-                          Not Found instead of being deleted.
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+                  Klik <strong>Save & Test Connection</strong> untuk menyimpan
+                  perangkat dan menjalankan pengujian. Jika pengujian gagal,
+                  Anda dapat mengulanginya tanpa membuat perangkat baru.
                 </div>
               </div>
             )}
 
-            {/* STAGE 5: REVIEW & SAVE */}
-
-            {stage === 5 && (
+            {stage === 6 && (
               <div className="space-y-5">
-
-                {/* DEVICE */}
-
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <h3 className="font-semibold text-slate-900">
                     Device Information
@@ -2474,8 +1699,6 @@ export default function NewDevicePage() {
                   </dl>
                 </div>
 
-                {/* CONNECTION */}
-
                 <div className="rounded-xl border border-slate-200 p-4">
                   <h3 className="font-semibold text-slate-900">
                     Connection Configuration
@@ -2494,7 +1717,7 @@ export default function NewDevicePage() {
                     <div>
                       <dt className="text-xs text-slate-500">Protocol</dt>
                       <dd className="mt-1 font-medium text-slate-800">
-                        REST API
+                        {protocol === "rest" ? "REST API Pull" : protocol.toUpperCase()}
                       </dd>
                     </div>
 
@@ -2523,176 +1746,144 @@ export default function NewDevicePage() {
                   </dl>
                 </div>
 
-                {/* ENDPOINTS */}
-
                 <div className="rounded-xl border border-slate-200 p-4">
                   <h3 className="font-semibold text-slate-900">
-                    API Endpoints ({endpoints.length})
+                    Endpoints ({endpoints.length})
                   </h3>
 
                   <div className="mt-3 space-y-2">
-                    {endpoints.map((endpoint) => {
-                      const result = endpointTests[endpoint.name];
-
-                      return (
-                        <div
-                          key={endpoint.name}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-3 text-sm"
-                        >
-                          <div>
-                            <p className="font-medium text-slate-800">
-                              {endpoint.name}
-                            </p>
-                            <p className="mt-1 text-xs text-slate-500">
-                              {endpoint.method} {endpoint.path}
-                            </p>
-                            <p className="mt-1 text-xs text-slate-500">
-                              {result
-                                ? result.success
-                                  ? `Test passed · HTTP ${result.httpStatus ?? "—"}`
-                                  : "Test failed"
-                                : "Not tested"}
-                            </p>
-                          </div>
-
-                          <span
-                            className={`rounded-full px-2 py-1 text-xs ${
-                              endpoint.enabled
-                                ? "bg-emerald-100 text-emerald-700"
-                                : "bg-slate-200 text-slate-500"
-                            }`}
-                          >
-                            {endpoint.enabled ? "Enabled" : "Disabled"}
-                          </span>
+                    {endpoints.map((endpoint, index) => (
+                      <div
+                        key={index}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-3 text-sm"
+                      >
+                        <div>
+                          <p className="font-medium text-slate-800">
+                            {endpoint.name}
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {endpoint.method} {endpoint.path}
+                          </p>
                         </div>
-                      );
-                    })}
+
+                        <span className="text-xs text-slate-500">
+                          {endpoint.pollingIntervalMs} ms
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
-                {/* MAPPINGS */}
-
                 <div className="rounded-xl border border-slate-200 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-semibold text-slate-900">
-                      Parameter Mappings ({enabledParameters.length} active)
-                    </h3>
-                  </div>
+                  <h3 className="font-semibold text-slate-900">
+                    Parameter Mappings ({parameters.length})
+                  </h3>
 
-                  {enabledParameters.length === 0 ? (
+                  {parameters.length === 0 ? (
                     <p className="mt-2 text-sm text-slate-500">
-                      No active parameter mappings configured.
+                      No parameter mappings configured.
                     </p>
                   ) : (
                     <div className="mt-3 space-y-2">
-                      {enabledParameters.map((parameter, index) => (
+                      {parameters.map((parameter, index) => (
                         <div
-                          key={`${parameter.code}-${index}`}
+                          key={index}
                           className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-3 text-sm"
                         >
                           <div>
                             <p className="font-medium text-slate-800">
                               {parameter.name} ({parameter.code})
                             </p>
-                            <p className="mt-1 break-all text-xs text-slate-500">
+                            <p className="mt-1 text-xs text-slate-500">
                               {parameter.endpointName} · {parameter.jsonPath}
                             </p>
                           </div>
 
-                          <div className="text-right">
-                            <p className="text-xs text-slate-500">
-                              {parameter.dataType}
-                              {parameter.unit ? ` · ${parameter.unit}` : ""}
-                            </p>
-                            {parameter.isPrimary && (
-                              <span className="mt-1 inline-block text-xs font-medium text-blue-600">
-                                Primary Source
-                              </span>
-                            )}
-                          </div>
+                          <span className="text-xs text-slate-500">
+                            {parameter.dataType}
+                            {parameter.unit ? ` · ${parameter.unit}` : ""}
+                          </span>
                         </div>
                       ))}
                     </div>
                   )}
                 </div>
 
-                {!savedDeviceId && (
-                  <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
-                    <div className="flex items-start gap-3">
-                      <ShieldCheck
-                        className="mt-0.5 shrink-0 text-blue-700"
+                <div
+                  className={`rounded-xl border p-4 ${
+                    testResult?.success
+                      ? "border-emerald-200 bg-emerald-50"
+                      : testResult
+                        ? "border-red-200 bg-red-50"
+                        : "border-amber-200 bg-amber-50"
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    {testResult?.success ? (
+                      <CheckCircle2
+                        className="mt-0.5 shrink-0 text-emerald-700"
                         size={20}
                       />
-                      <div>
-                        <h3 className="font-semibold text-blue-900">
-                          Ready to Register Device
-                        </h3>
-                        <p className="mt-1 text-sm leading-6 text-blue-800">
-                          Periksa konfigurasi dan parameter aktif sebelum
-                          menyimpan perangkat ke database.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                    ) : (
+                      <CircleAlert
+                        className="mt-0.5 shrink-0 text-amber-700"
+                        size={20}
+                      />
+                    )}
 
-                {/* FINAL TEST */}
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-semibold text-slate-900">
+                        {testResult?.success
+                          ? "Connection Successful"
+                          : testResult
+                            ? "Connection Test Failed"
+                            : "Connection Not Tested"}
+                      </h3>
 
-                {savedDeviceId && (
-                  <div
-                    className={`rounded-xl border p-4 ${
-                      testResult?.success
-                        ? "border-emerald-200 bg-emerald-50"
-                        : "border-red-200 bg-red-50"
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      {testResult?.success ? (
-                        <CheckCircle2
-                          className="mt-0.5 shrink-0 text-emerald-700"
-                          size={20}
-                        />
-                      ) : (
-                        <CircleAlert
-                          className="mt-0.5 shrink-0 text-red-700"
-                          size={20}
-                        />
+                      <p className="mt-1 text-sm text-slate-700">
+                        {testResult?.message ||
+                          "Perangkat sudah disimpan tetapi belum menjalani pengujian koneksi."}
+                      </p>
+
+                      {testResult?.success && (
+                        <div className="mt-3 space-y-1 text-xs text-slate-600">
+                          <p>
+                            Endpoint: {testResult.endpoint || "—"}
+                          </p>
+                          <p>
+                            HTTP Status: {testResult.httpStatus ?? "—"}
+                          </p>
+                        </div>
                       )}
 
-                      <div className="min-w-0 flex-1">
-                        <h3 className="font-semibold text-slate-900">
-                          {testResult?.success
-                            ? "Connection Successful"
-                            : "Connection Test Failed"}
-                        </h3>
-
-                        <p className="mt-1 text-sm text-slate-700">
-                          {testResult?.message}
+                      {testResult?.error && (
+                        <p className="mt-2 text-xs font-medium text-red-700">
+                          Error Code: {testResult.error}
                         </p>
+                      )}
 
+                      {savedDeviceId && (
                         <p className="mt-3 break-all text-xs text-slate-500">
                           Device ID: {savedDeviceId}
                         </p>
+                      )}
 
-                        {!testResult?.success && (
-                          <button
-                            type="button"
-                            onClick={() => testConnection(savedDeviceId)}
-                            disabled={Boolean(testing) || saving}
-                            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-                          >
-                            <Wifi size={16} />
-                            Test Again
-                          </button>
-                        )}
-                      </div>
+                      {savedDeviceId && !testResult?.success && (
+                        <button
+                          type="button"
+                          onClick={() => testConnection(savedDeviceId)}
+                          disabled={testing || saving}
+                          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <Wifi size={16} />
+                          {testing ? "Testing..." : "Retry Test"}
+                        </button>
+                      )}
                     </div>
                   </div>
-                )}
+                </div>
               </div>
             )}
-
-            {/* GLOBAL ERROR / SUCCESS */}
 
             {error && (
               <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -2709,8 +1900,6 @@ export default function NewDevicePage() {
             )}
           </div>
 
-          {/* FOOTER */}
-
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-5 md:px-8">
             <button
               type="button"
@@ -2719,9 +1908,9 @@ export default function NewDevicePage() {
                 stage === 0 ||
                 Boolean(savedDeviceId) ||
                 saving ||
-                Boolean(testing)
+                testing
               }
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ArrowLeft size={16} />
               Previous
@@ -2731,48 +1920,40 @@ export default function NewDevicePage() {
               <button
                 type="button"
                 onClick={nextStage}
-                disabled={saving || Boolean(testing)}
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                disabled={saving || testing}
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
               >
                 Continue
                 <ArrowRight size={16} />
               </button>
-            ) : savedDeviceId ? (
-              testResult?.success ? (
-                <button
-                  type="button"
-                  onClick={finishWizard}
-                  disabled={saving || Boolean(testing)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-                >
-                  <Save size={16} />
-                  Finish
-                  <ChevronRight size={16} />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => testConnection(savedDeviceId)}
-                  disabled={saving || Boolean(testing)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-                >
-                  <Wifi size={16} />
-                  {testing ? "Testing Connection..." : "Test Again"}
-                </button>
-              )
-            ) : (
+            ) : stage === 5 ? (
               <button
                 type="button"
                 onClick={saveAndTestDevice}
-                disabled={saving || Boolean(testing)}
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                disabled={saving || testing || protocol !== "rest"}
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <Save size={16} />
+                <Wifi size={16} />
                 {saving
                   ? "Saving Device..."
                   : testing
                     ? "Testing Connection..."
-                    : "Save & Test Connection"}
+                    : protocol !== "rest"
+                      ? "Backend Not Available"
+                      : savedDeviceId
+                        ? "Test Again"
+                        : "Save & Test Connection"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={finishWizard}
+                disabled={!savedDeviceId || saving || testing}
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Save size={16} />
+                Finish
+                <ChevronRight size={16} />
               </button>
             )}
           </div>

@@ -13,6 +13,7 @@ import type {
   HistoryPoint,
   LatestResponse,
   MonitoringDevice,
+  MonitoringEndpoint,
   MonitoringParameter,
 } from "@/lib/monitoring/types";
 
@@ -24,6 +25,7 @@ type HistoryRange = {
 export function useDeviceMonitoring(deviceId: string) {
   const [device, setDevice] = useState<MonitoringDevice | null>(null);
   const [parameters, setParameters] = useState<MonitoringParameter[]>([]);
+  const [endpoints, setEndpoints] = useState<MonitoringEndpoint[]>([]);
 
   const [connection, setConnection] = useState<{
     status: string;
@@ -39,57 +41,62 @@ export function useDeviceMonitoring(deviceId: string) {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [error, setError] = useState("");
   const [lastRefresh, setLastRefresh] = useState<string | null>(null);
-
   const [pollingIntervalMs, setPollingIntervalMs] = useState(5000);
 
   const latestRequestRef = useRef(false);
   const historyRequestRef = useRef(false);
+  const historyAbortRef = useRef<AbortController | null>(null);
+  const historyRequestIdRef = useRef(0);
+
   const selectedParameterRef = useRef("");
   const historyRangeRef = useRef<HistoryRange | undefined>(undefined);
 
-  const loadDashboard = useCallback(async (initial = false) => {
-    if (initial) setLoading(true);
+  const loadDashboard = useCallback(
+    async (initial = false) => {
+      if (initial) setLoading(true);
 
-    try {
-      const response = await fetch(
-        `/api/devices/${encodeURIComponent(deviceId)}/dashboard`,
-        { cache: "no-store" },
-      );
-
-      const payload = (await response.json()) as DashboardResponse;
-
-      if (!response.ok || !payload.success) {
-        throw new Error(
-          (payload as unknown as { message?: string }).message ??
-            "Gagal mengambil dashboard.",
+      try {
+        const response = await fetch(
+          `/api/devices/${encodeURIComponent(deviceId)}/dashboard`,
+          { cache: "no-store" },
         );
+
+        const payload = (await response.json()) as DashboardResponse;
+
+        if (!response.ok || !payload.success) {
+          throw new Error(
+            (payload as unknown as { message?: string }).message ??
+              "Gagal mengambil dashboard.",
+          );
+        }
+
+        setDevice(payload.data.device);
+        setParameters(payload.data.parameters);
+        setConnection(payload.data.connection);
+
+        setSelectedParameterId((current) => {
+          const next =
+            current &&
+            payload.data.parameters.some((item) => item.id === current)
+              ? current
+              : payload.data.parameters[0]?.id ?? "";
+
+          selectedParameterRef.current = next;
+          return next;
+        });
+
+        setLastRefresh(new Date().toISOString());
+        setError("");
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Gagal memuat dashboard.",
+        );
+      } finally {
+        if (initial) setLoading(false);
       }
-
-      setDevice(payload.data.device);
-      setParameters(payload.data.parameters);
-      setConnection(payload.data.connection);
-      setLastRefresh(new Date().toISOString());
-
-      setSelectedParameterId((current) => {
-        const next =
-          current &&
-          payload.data.parameters.some((item) => item.id === current)
-            ? current
-            : payload.data.parameters[0]?.id ?? "";
-
-        selectedParameterRef.current = next;
-        return next;
-      });
-
-      setError("");
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Gagal memuat dashboard.",
-      );
-    } finally {
-      if (initial) setLoading(false);
-    }
-  }, [deviceId]);
+    },
+    [deviceId],
+  );
 
   const loadHistory = useCallback(
     async (range?: HistoryRange, silent = false) => {
@@ -104,17 +111,22 @@ export function useDeviceMonitoring(deviceId: string) {
         return;
       }
 
-      if (historyRequestRef.current) return;
+      if (silent && historyRequestRef.current) return;
 
+      if (!silent) {
+        historyAbortRef.current?.abort();
+      }
+
+      const controller = new AbortController();
+      const requestId = ++historyRequestIdRef.current;
+
+      historyAbortRef.current = controller;
       historyRequestRef.current = true;
 
       if (!silent) setHistoryLoading(true);
 
       try {
-        const query = new URLSearchParams({
-          parameterId,
-        });
-
+        const query = new URLSearchParams({ parameterId });
         const activeRange = historyRangeRef.current;
 
         if (activeRange?.start) {
@@ -126,8 +138,11 @@ export function useDeviceMonitoring(deviceId: string) {
         }
 
         const response = await fetch(
-          `/api/devices/${encodeURIComponent(deviceId)}/history?${query}`,
-          { cache: "no-store" },
+          `/api/devices/${encodeURIComponent(deviceId)}/history?${query.toString()}`,
+          {
+            cache: "no-store",
+            signal: controller.signal,
+          },
         );
 
         const payload = await response.json();
@@ -136,20 +151,27 @@ export function useDeviceMonitoring(deviceId: string) {
           throw new Error(payload.message ?? "Gagal mengambil histori.");
         }
 
-        // Jangan menampilkan histori parameter yang sudah tidak dipilih.
-        if (selectedParameterRef.current === parameterId) {
-          setHistory(payload.data.points);
+        if (
+          requestId === historyRequestIdRef.current &&
+          selectedParameterRef.current === parameterId
+        ) {
+          setHistory(payload.data.points as HistoryPoint[]);
         }
       } catch (err) {
-        if (!silent) {
+        if (err instanceof Error && err.name === "AbortError") return;
+
+        if (!silent && requestId === historyRequestIdRef.current) {
           setError(
             err instanceof Error ? err.message : "Gagal mengambil histori.",
           );
         }
       } finally {
-        historyRequestRef.current = false;
+        if (requestId === historyRequestIdRef.current) {
+          historyRequestRef.current = false;
+          historyAbortRef.current = null;
 
-        if (!silent) setHistoryLoading(false);
+          if (!silent) setHistoryLoading(false);
+        }
       }
     },
     [deviceId],
@@ -176,6 +198,7 @@ export function useDeviceMonitoring(deviceId: string) {
       }
 
       setParameters(payload.data.parameters);
+      setEndpoints(payload.data.endpoints ?? []);
 
       setDevice((current) =>
         current
@@ -190,7 +213,6 @@ export function useDeviceMonitoring(deviceId: string) {
       setLastRefresh(payload.data.serverTime);
       setError("");
 
-      // Histori diperbarui bersama data terbaru.
       await loadHistory(undefined, true);
     } catch (err) {
       setError(
@@ -204,8 +226,23 @@ export function useDeviceMonitoring(deviceId: string) {
   }, [deviceId, loadHistory]);
 
   useEffect(() => {
-    void loadDashboard(true);
-  }, [loadDashboard]);
+    let cancelled = false;
+
+    async function initialize() {
+      await loadDashboard(true);
+
+      if (!cancelled) {
+        await refreshLatest();
+      }
+    }
+
+    void initialize();
+
+    return () => {
+      cancelled = true;
+      historyAbortRef.current?.abort();
+    };
+  }, [loadDashboard, refreshLatest]);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -218,12 +255,15 @@ export function useDeviceMonitoring(deviceId: string) {
   useEffect(() => {
     selectedParameterRef.current = selectedParameterId;
     historyRangeRef.current = undefined;
+
+    setHistory([]);
     void loadHistory();
   }, [selectedParameterId, loadHistory]);
 
   return {
     device,
     parameters,
+    endpoints,
     connection,
     selectedParameterId,
     setSelectedParameterId,
