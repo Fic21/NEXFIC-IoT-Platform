@@ -206,7 +206,7 @@ export async function GET(
           "requestBody",
           "responseFormat",
           "responsePath",
-        );
+        ).all();
 
     const endpoints = endpointRows ?? [];
 
@@ -222,7 +222,7 @@ export async function GET(
           "unit",
           "description",
           "enabled",
-        );
+        ).all();
 
     const parameters = parameterRows ?? [];
 
@@ -240,7 +240,7 @@ export async function GET(
           "priority",
           "isPrimary",
           "enabled",
-        );
+        ).all();
 
     const sources = sourceRows ?? [];
 
