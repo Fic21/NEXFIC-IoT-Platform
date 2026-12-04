@@ -115,39 +115,44 @@ model UserPermissions {
 // DEVICE CONNECTIONS
 
 model DeviceConnections {
-  id                Uuid      @id @default(sqlgen_random_uuid())
-  deviceId          Uuid @map("device_id")
-  name              String(storage: varchar, length: 120)
-  protocol          String(storage: varchar, length: 30)
-  enabled           Boolean @default(true)
-  connectionStatus  String(storage: varchar, length: 20) @default("unknown") @map("connection_status")
-  lastConnectedAt   DateTime(precision: 6)? @map("last_connected_at")
-  lastAttemptAt     DateTime(precision: 6)? @map("last_attempt_at")
-  lastError         String? @map("last_error")
-  retryCount        Int @default(0) @map("retry_count")
-  deletedAt         DateTime(precision: 6)? @map("deleted_at")
-  deletedByUserId   Uuid? @map("deleted_by_user_id")
-  deletionReason    String? @map("deletion_reason")
-  createdAt         DateTime(precision: 6) @default(now()) @map("created_at")
-  updatedAt         DateTime(precision: 6) @default(now()) @map("updated_at")
+  id                  Uuid      @id @default(sqlgen_random_uuid())
+  deviceId            Uuid @map("device_id")
+  name                String(storage: varchar, length: 120)
+  protocol            String(storage: varchar, length: 30)
+  enabled             Boolean @default(true)
+  connectionStatus   String(storage: varchar, length: 20) @default("unknown") @map("connection_status")
+  lastConnectedAt     DateTime(precision: 6)? @map("last_connected_at")
+  lastSeenAt          DateTime(precision: 6)? @map("last_seen_at")
+  lastAttemptAt       DateTime(precision: 6)? @map("last_attempt_at")
+  lastError           String? @map("last_error")
+  heartbeatIntervalMs Int @default(10000) @map("heartbeat_interval_ms")
+  offlineTimeoutMs    Int @default(30000) @map("offline_timeout_ms")
+  retryCount          Int @default(0) @map("retry_count")
+  deletedAt           DateTime(precision: 6)? @map("deleted_at")
+  deletedByUserId     Uuid? @map("deleted_by_user_id")
+  deletionReason      String? @map("deletion_reason")
+  createdAt           DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt           DateTime(precision: 6) @default(now()) @map("updated_at")
 
-  device            Devices @relation(fields: [deviceId], references: [id], onDelete: Cascade, map: "device_connections_device_id_fkey")
-  restConfiguration RestApiConfigurations?
-  mqttConfiguration MqttConfigurations?
+  device              Devices @relation(fields: [deviceId], references: [id], onDelete: Cascade, map: "device_connections_device_id_fkey")
+  restConfiguration   RestApiConfigurations?
+  mqttConfiguration   MqttConfigurations?
   modbusConfiguration ModbusConfigurations?
-  secrets           ConnectionSecrets[]
-  events            ConnectionEvents[]
-  parameterSources  DeviceParameterSources[]
-  telemetry         DeviceTelemetry[]
-  rawTelemetry      TelemetryRaw[]
-  alerts            Alerts[]
+  secrets             ConnectionSecrets[]
+  events              ConnectionEvents[]
+  parameterSources    DeviceParameterSources[]
+  telemetry           DeviceTelemetry[]
+  rawTelemetry        TelemetryRaw[]
+  alerts              Alerts[]
 
   @@index([deviceId], name: "device_connections_device_id_idx")
   @@index([protocol], name: "device_connections_protocol_idx")
   @@index([connectionStatus], name: "device_connections_status_idx")
+  @@index([lastSeenAt], name: "device_connections_last_seen_idx")
   @@index([deletedAt], name: "device_connections_deleted_at_idx")
   @@map("device_connections")
 }
+
 
 // REST API
 
