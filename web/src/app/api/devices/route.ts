@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
+import { randomBytes } from "node:crypto";
 import { db } from "@/prisma/db";
 import { requirePermission } from "@/lib/permissions";
 import { encryptConnectionSecret } from "@/lib/connection-secrets";
@@ -664,6 +665,225 @@ function validationError(message: string): boolean {
   );
 }
 
+// ============================================================
+// REST PUSH DEVICE CREATION
+// ============================================================
+
+async function createHttpPushDevice(
+  rawBody: unknown,
+  user: { userId: string }
+) {
+  if (!isObject(rawBody) || !isObject(rawBody.device)) {
+    throw new Error("INVALID_PAYLOAD");
+  }
+
+  const deviceInput = rawBody.device;
+
+  const connectionInput = isObject(rawBody.connection)
+    ? rawBody.connection
+    : {};
+
+  const pushConfig = isObject(rawBody.pushConfig)
+    ? rawBody.pushConfig
+    : {};
+
+  const deviceKey = requiredString(
+    deviceInput.deviceKey,
+    "device_key",
+    100
+  );
+
+  const deviceName = requiredString(
+    deviceInput.name,
+    "device_name",
+    120
+  );
+
+  const deviceType = requiredString(
+    deviceInput.deviceType,
+    "device_type",
+    80
+  );
+
+  const intervalMs = pushConfig.intervalMs ?? 5000;
+
+  if (
+    !Number.isInteger(intervalMs) ||
+    Number(intervalMs) < 1000 ||
+    Number(intervalMs) > 86400000
+  ) {
+    throw new Error("INVALID_PUSH_INTERVAL");
+  }
+
+  const rawParameters = rawBody.parameters ?? [];
+
+  if (!Array.isArray(rawParameters) || rawParameters.length > 200) {
+    throw new Error("INVALID_PARAMETERS");
+  }
+
+  const parameters = rawParameters.map((item, index) => {
+    if (!isObject(item)) {
+      throw new Error(`INVALID_PARAMETER_${index}`);
+    }
+
+    const dataType = requiredString(
+      item.dataType,
+      "parameter_data_type",
+      30
+    ).toLowerCase();
+
+    if (!DATA_TYPES.includes(dataType)) {
+      throw new Error(`INVALID_PARAMETER_DATA_TYPE_${index}`);
+    }
+
+    const priority = item.priority ?? 1;
+
+    if (
+      !Number.isInteger(priority) ||
+      Number(priority) < 1 ||
+      Number(priority) > 1000
+    ) {
+      throw new Error(`INVALID_PARAMETER_PRIORITY_${index}`);
+    }
+
+    return {
+      code: requiredString(
+        item.code,
+        "parameter_code",
+        100
+      ),
+      name: requiredString(
+        item.name,
+        "parameter_name",
+        120
+      ),
+      dataType,
+      unit: optionalString(item.unit, "parameter_unit", 30),
+      description: optionalString(
+        item.description,
+        "parameter_description",
+        2000
+      ),
+      externalKey: requiredString(
+        item.externalKey ?? item.jsonPath,
+        "parameter_external_key",
+        500
+      ),
+      priority: Number(priority),
+      isPrimary: item.isPrimary === true,
+    };
+  });
+
+  const parameterCodes = parameters.map((item) =>
+    item.code.toLowerCase()
+  );
+
+  if (new Set(parameterCodes).size !== parameterCodes.length) {
+    throw new Error("DUPLICATE_PARAMETER_CODE");
+  }
+
+  const apiKey = `nxf_${randomBytes(32).toString("hex")}`;
+
+  const encrypted = encryptConnectionSecret(apiKey);
+
+  return db.transaction(async (tx) => {
+    const existingDevice = await tx.orm.public.Devices
+      .where({ deviceKey })
+      .select("id")
+      .first();
+
+    if (existingDevice) {
+      throw new Error("DEVICE_KEY_EXISTS");
+    }
+
+    const device = await tx.orm.public.Devices.create({
+      deviceKey,
+      name: deviceName,
+      deviceType,
+      manufacturer: optionalString(
+        deviceInput.manufacturer,
+        "manufacturer",
+        120
+      ),
+      model: optionalString(
+        deviceInput.model,
+        "model",
+        120
+      ),
+      location: optionalString(
+        deviceInput.location,
+        "location",
+        255
+      ),
+      description: optionalString(
+        deviceInput.description,
+        "description",
+        4000
+      ),
+      ownerUserId: user.userId,
+      status: "offline",
+    });
+
+    const connection = await tx.orm.public.DeviceConnections.create({
+      deviceId: device.id,
+      name: requiredString(
+        connectionInput.name ?? "REST Push",
+        "connection_name",
+        120
+      ),
+      protocol: "http_push",
+      enabled: true,
+      connectionStatus: "unknown",
+      retryCount: 0,
+    });
+
+    await tx.orm.public.ConnectionSecrets.create({
+      connectionId: connection.id,
+      secretType: "rest_push_api_key",
+      ciphertext: encrypted.ciphertext,
+      nonce: encrypted.nonce,
+      authenticationTag: encrypted.authenticationTag,
+      keyVersion: encrypted.keyVersion,
+    });
+
+    for (const parameter of parameters) {
+      const createdParameter =
+        await tx.orm.public.DeviceParameters.create({
+          deviceId: device.id,
+          code: parameter.code,
+          name: parameter.name,
+          dataType: parameter.dataType,
+          unit: parameter.unit,
+          description: parameter.description,
+          enabled: true,
+        });
+
+      await tx.orm.public.DeviceParameterSources.create({
+        parameterId: createdParameter.id,
+        connectionId: connection.id,
+        sourceType: "http_push",
+        externalKey: parameter.externalKey,
+        priority: parameter.priority,
+        isPrimary: parameter.isPrimary,
+        enabled: true,
+      });
+    }
+
+    return {
+      deviceId: device.id,
+      connectionId: connection.id,
+      parameterCount: parameters.length,
+      connectionStatus: "unknown",
+      ingestPath: "/api/rest-push/ingest",
+      apiKey,
+    };
+  });
+}
+
+// ============================================================
+// POST
+// ============================================================
+
 export async function POST(request: NextRequest) {
   try {
     const user = await requirePermission("devices.create");
@@ -679,6 +899,42 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Dedicated REST Push branch.
+    // REST Pull validation and persistence remain unchanged.
+    if (isObject(rawBody) && rawBody.protocol === "http_push") {
+      try {
+        const result = await createHttpPushDevice(rawBody, user);
+
+        return NextResponse.json(
+          {
+            success: true,
+            message: "Device REST Push berhasil disimpan.",
+            data: result,
+          },
+          { status: 201 }
+        );
+      } catch (error) {
+        const message =
+          error instanceof Error
+            ? error.message
+            : "INVALID_PAYLOAD";
+
+        if (
+          validationError(message) ||
+          message.startsWith("INVALID_") ||
+          message.startsWith("DUPLICATE_")
+        ) {
+          return NextResponse.json(
+            { message: `Data tidak valid: ${message}` },
+            { status: 400 }
+          );
+        }
+
+        throw error;
+      }
+    }
+
+    // Existing REST Pull branch.
     let input: CreateDeviceInput;
 
     try {

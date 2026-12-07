@@ -20,6 +20,7 @@ import ParameterChart from "@/components/devices/monitoring/ParameterChart";
 import HistoryFilter from "@/components/devices/monitoring/HistoryFilter";
 
 import { useDeviceMonitoring } from "@/hooks/useDeviceMonitoring";
+import RestPushApiKey from "@/components/devices/RestPushApiKey";
 
 export default function DeviceDashboardPage() {
   const params = useParams<{ deviceId: string }>();
@@ -192,6 +193,7 @@ export default function DeviceDashboardPage() {
               lastError={connection?.lastError}
               lastRefresh={lastRefresh}
             />
+            <RestPushApiKey deviceId={device.id} />
           </section>
 
           {/* Live Parameters */}
