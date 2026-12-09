@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -27,6 +26,7 @@ import {
   Factory,
   Tag,
   CalendarDays,
+  Network,
 } from "lucide-react";
 
 import type { LucideIcon } from "lucide-react";
@@ -42,6 +42,9 @@ type Device = {
   location?: string | null;
   description?: string | null;
   status: string;
+  protocol?: string | null;
+  connectionStatus?: string | null;
+  connectionId?: string | null;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -49,9 +52,8 @@ type Device = {
 type ConnectionTestResult = {
   success: boolean;
   message: string;
+  status?: string;
   error?: string;
-  httpStatus?: number;
-  endpoint?: string;
 };
 
 type EditForm = {
@@ -108,6 +110,14 @@ function parseDevices(payload: unknown): Device[] {
       description:
         typeof item.description === "string" ? item.description : null,
       status: typeof item.status === "string" ? item.status : "unknown",
+      protocol:
+        typeof item.protocol === "string" ? item.protocol : null,
+      connectionStatus:
+        typeof item.connectionStatus === "string"
+          ? item.connectionStatus
+          : null,
+      connectionId:
+        typeof item.connectionId === "string" ? item.connectionId : null,
       createdAt:
         typeof item.createdAt === "string" ? item.createdAt : undefined,
       updatedAt:
@@ -117,6 +127,46 @@ function parseDevices(payload: unknown): Device[] {
 
 function isOnline(status: string) {
   return ["online", "connected"].includes(status.toLowerCase());
+}
+
+function formatProtocol(protocol?: string | null): string {
+  if (!protocol) return "Belum dikonfigurasi";
+
+  const normalized = protocol.toLowerCase().replace(/[\s-]/g, "_");
+
+  const labels: Record<string, string> = {
+    rest: "REST API",
+    rest_api: "REST API",
+    http: "HTTP",
+    http_push: "HTTP Push",
+    mqtt: "MQTT",
+    modbus: "Modbus",
+    modbus_tcp: "Modbus TCP",
+    modbus_rtu: "Modbus RTU",
+  };
+
+  return labels[normalized] ?? protocol.toUpperCase();
+}
+
+function formatStatus(status?: string | null): string {
+  if (!status) return "Unknown";
+
+  const normalized = status.toLowerCase();
+
+  if (normalized === "online" || normalized === "connected") {
+    return "Online";
+  }
+
+  if (
+    normalized === "offline" ||
+    normalized === "disconnected" ||
+    normalized === "error" ||
+    normalized === "failed"
+  ) {
+    return "Offline";
+  }
+
+  return "Unknown";
 }
 
 function formatDate(value?: string) {
@@ -204,75 +254,76 @@ export default function DevicesPage() {
     }
   }
 
+  // Membaca status terkini dari database.
+  // Tidak melakukan HTTP test ke perangkat dan tidak mengubah status worker.
   async function testConnection(device: Device) {
     if (testingDeviceId) return;
 
     setTestingDeviceId(device.id);
+
     setTestResults((current) => ({
       ...current,
       [device.id]: {
         success: false,
-        message: "Sedang menguji koneksi...",
+        message: "Sedang membaca status koneksi...",
+        status: "checking",
       },
     }));
 
     try {
-      const response = await fetch(
-        `/api/devices/${encodeURIComponent(device.id)}/test-connection`,
-        {
-          method: "POST",
-          cache: "no-store",
-          headers: { Accept: "application/json" },
-        },
-      );
+      const response = await fetch("/api/admin/devices", {
+        method: "GET",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      });
 
       const payload: unknown = await response.json().catch(() => null);
-      const data =
-        isObject(payload) && isObject(payload.data) ? payload.data : null;
 
-      const success =
-        response.ok && isObject(payload) && payload.success === true;
-
-      const result: ConnectionTestResult = {
-        success,
-        message:
+      if (!response.ok) {
+        const message =
           isObject(payload) && typeof payload.message === "string"
             ? payload.message
-            : success
-              ? "Koneksi perangkat berhasil."
-              : `Pengujian koneksi gagal. HTTP ${response.status}`,
-        error:
-          isObject(payload) && typeof payload.error === "string"
-            ? payload.error
-            : undefined,
-        httpStatus:
-          data && typeof data.httpStatus === "number"
-            ? data.httpStatus
-            : response.status,
-        endpoint:
-          data && typeof data.endpoint === "string"
-            ? data.endpoint
-            : undefined,
-      };
+            : `Gagal membaca status perangkat. HTTP ${response.status}`;
+
+        throw new Error(message);
+      }
+
+      const updatedDevices = parseDevices(payload);
+
+      setDevices(updatedDevices);
+
+      const updatedDevice = updatedDevices.find(
+        (item) => item.id === device.id,
+      );
+
+      if (!updatedDevice) {
+        throw new Error("Perangkat tidak ditemukan dalam data terbaru.");
+      }
+
+      const currentStatus = formatStatus(updatedDevice.status);
 
       setTestResults((current) => ({
         ...current,
-        [device.id]: result,
+        [device.id]: {
+          success: true,
+          status: currentStatus.toLowerCase(),
+          message: `Status koneksi saat ini: ${currentStatus}.`,
+        },
       }));
     } catch (err) {
       setTestResults((current) => ({
         ...current,
         [device.id]: {
           success: false,
+          status: "error",
           message:
             err instanceof Error
               ? err.message
-              : "Tidak dapat menghubungi endpoint pengujian.",
+              : "Tidak dapat membaca status koneksi.",
         },
       }));
     } finally {
       setTestingDeviceId(null);
-      await loadDevices(true);
     }
   }
 
@@ -369,6 +420,7 @@ export default function DevicesPage() {
       }
 
       setNotice(`Perangkat "${device.name}" berhasil dihapus.`);
+
       setTestResults((current) => {
         const next = { ...current };
         delete next[device.id];
@@ -407,6 +459,7 @@ export default function DevicesPage() {
         device.model ?? "",
         device.location ?? "",
         device.description ?? "",
+        formatProtocol(device.protocol),
       ];
 
       const matchesSearch =
@@ -590,15 +643,16 @@ export default function DevicesPage() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1120px] text-left">
+              <table className="w-full min-w-[1300px] text-left">
                 <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-400">
                   <tr>
                     <th className="px-5 py-4">Device</th>
                     <th className="px-5 py-4">Device ID</th>
                     <th className="px-5 py-4">Manufacturer / Model</th>
+                    <th className="px-5 py-4">Connection Model</th>
                     <th className="px-5 py-4">Location</th>
                     <th className="px-5 py-4">Status</th>
-                    <th className="px-5 py-4">Connection Test</th>
+                    <th className="px-5 py-4">Connection Status</th>
                     <th className="px-5 py-4 text-right">Action</th>
                   </tr>
                 </thead>
@@ -607,7 +661,7 @@ export default function DevicesPage() {
                   {loading ? (
                     <tr>
                       <td
-                        colSpan={7}
+                        colSpan={8}
                         className="px-5 py-14 text-center text-sm text-slate-400"
                       >
                         <RefreshCw
@@ -619,7 +673,7 @@ export default function DevicesPage() {
                     </tr>
                   ) : filteredDevices.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="px-5 py-14 text-center">
+                      <td colSpan={8} className="px-5 py-14 text-center">
                         <Cpu
                           size={28}
                           className="mx-auto mb-3 text-slate-300"
@@ -638,7 +692,6 @@ export default function DevicesPage() {
                     </tr>
                   ) : (
                     filteredDevices.map((device) => {
-                      const online = isOnline(device.status);
                       const result = testResults[device.id];
                       const isTesting = testingDeviceId === device.id;
 
@@ -686,6 +739,13 @@ export default function DevicesPage() {
                             </p>
                           </td>
 
+                          <td className="px-5 py-4">
+                            <div className="inline-flex items-center gap-2 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700">
+                              <Network size={14} />
+                              {formatProtocol(device.protocol)}
+                            </div>
+                          </td>
+
                           <td className="px-5 py-4 text-sm text-slate-600">
                             <div className="flex items-center gap-2">
                               <MapPin
@@ -714,14 +774,14 @@ export default function DevicesPage() {
                                     className="animate-spin"
                                   />
                                 ) : (
-                                  <Wifi size={14} />
+                                  <RefreshCw size={14} />
                                 )}
 
                                 {isTesting
-                                  ? "Testing..."
+                                  ? "Checking..."
                                   : result
-                                    ? "Test Again"
-                                    : "Test Connection"}
+                                    ? "Refresh Status"
+                                    : "Check Status"}
                               </button>
 
                               {result && (
@@ -730,9 +790,12 @@ export default function DevicesPage() {
                                     className={`flex items-center gap-1.5 text-xs font-semibold ${
                                       isTesting
                                         ? "text-blue-700"
-                                        : result.success
+                                        : result.success &&
+                                            result.status === "online"
                                           ? "text-emerald-700"
-                                          : "text-rose-700"
+                                          : result.success
+                                            ? "text-amber-700"
+                                            : "text-rose-700"
                                     }`}
                                   >
                                     {isTesting ? (
@@ -740,43 +803,26 @@ export default function DevicesPage() {
                                         size={13}
                                         className="animate-spin"
                                       />
-                                    ) : result.success ? (
+                                    ) : result.success &&
+                                      result.status === "online" ? (
                                       <CheckCircle2 size={13} />
+                                    ) : result.success ? (
+                                      <CircleAlert size={13} />
                                     ) : (
                                       <CircleAlert size={13} />
                                     )}
 
                                     {isTesting
-                                      ? "Testing connection"
+                                      ? "Reading connection status"
                                       : result.success
-                                        ? "Connection successful"
-                                        : "Connection failed"}
+                                        ? `Device ${result.status === "online" ? "connected" : result.status === "offline" ? "disconnected" : "status unknown"}`
+                                        : "Status unavailable"}
                                   </div>
 
                                   {!isTesting && (
-                                    <>
-                                      <p className="mt-1 break-words text-xs text-slate-500">
-                                        {result.message}
-                                      </p>
-
-                                      {result.httpStatus !== undefined && (
-                                        <p className="mt-1 text-[11px] text-slate-400">
-                                          HTTP {result.httpStatus}
-                                        </p>
-                                      )}
-
-                                      {result.endpoint && (
-                                        <p className="mt-1 break-all text-[11px] text-slate-400">
-                                          {result.endpoint}
-                                        </p>
-                                      )}
-
-                                      {result.error && (
-                                        <p className="mt-1 break-words text-[11px] font-medium text-rose-600">
-                                          {result.error}
-                                        </p>
-                                      )}
-                                    </>
+                                    <p className="mt-1 break-words text-xs text-slate-500">
+                                      {result.message}
+                                    </p>
                                   )}
                                 </div>
                               )}
@@ -903,9 +949,21 @@ export default function DevicesPage() {
             />
 
             <DetailItem
+              label="Connection Model"
+              value={formatProtocol(viewingDevice.protocol)}
+              icon={Network}
+            />
+
+            <DetailItem
               label="Status"
-              value={viewingDevice.status}
+              value={formatStatus(viewingDevice.status)}
               icon={Activity}
+            />
+
+            <DetailItem
+              label="Connection Status"
+              value={viewingDevice.connectionStatus}
+              icon={Wifi}
             />
 
             <DetailItem
