@@ -999,7 +999,7 @@ export default function NewDevicePage() {
 
     try {
       const response = await fetch(
-        `/api/devices/${deviceId}/test-connection`,
+        `/api/rest-pull/devices/${deviceId}/test-connection`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1103,6 +1103,9 @@ export default function NewDevicePage() {
         setStage(6);
         return;
       }
+
+      // Update DeviceConnections status after saving REST Pull configuration.
+      await testConnection(deviceId);
 
       setSuccess(
         "Device REST Pull berhasil disimpan setelah seluruh endpoint berhasil diuji."

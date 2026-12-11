@@ -1,7 +1,10 @@
 "use client";
 
 import type { DiscoveryResult } from "@/lib/rest-pull/api-discovery";
-import { getValidSelectedDiscoveryFields } from "./mapping";
+import {
+  getValidSelectedDiscoveryFields,
+  getWorkerJsonPath,
+} from "./mapping";
 
 type Props = {
   endpointName: string;
@@ -196,7 +199,7 @@ export function RestPullDiscoveryPanel({
                       </span>
 
                       <span className="mt-1 block break-all text-[11px] text-slate-400">
-                        {field.selector.jsonPath || field.selector.kind}
+                        {getWorkerJsonPath(field) || field.selector.jsonPath || field.selector.kind}
                       </span>
                     </span>
 

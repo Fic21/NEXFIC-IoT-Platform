@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import {
   AlertCircle,
@@ -25,6 +25,9 @@ import RestPushApiKey from "@/components/devices/RestPushApiKey";
 export default function DeviceDashboardPage() {
   const params = useParams<{ deviceId: string }>();
   const deviceId = params.deviceId;
+  const [connectionTestLoading, setConnectionTestLoading] = useState(false);
+  const [connectionTestMessage, setConnectionTestMessage] = useState("");
+  const [connectionTestError, setConnectionTestError] = useState(false);
 
   const {
     device,
@@ -42,6 +45,36 @@ export default function DeviceDashboardPage() {
     refresh,
     loadHistory,
   } = useDeviceMonitoring(deviceId);
+
+  async function handleTestConnection() {
+    setConnectionTestLoading(true);
+    setConnectionTestMessage("");
+    setConnectionTestError(false);
+
+    try {
+      const response = await fetch(
+        `/api/rest-pull/devices/${encodeURIComponent(deviceId)}/test-connection`,
+        { method: "POST", headers: { "Content-Type": "application/json" } },
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || result.success !== true) {
+        throw new Error(result.message || `Pengujian gagal (HTTP ${response.status}).`);
+      }
+
+      setConnectionTestMessage(result.message || "Koneksi perangkat berhasil.");
+      await refresh();
+    } catch (error) {
+      setConnectionTestError(true);
+      setConnectionTestMessage(
+        error instanceof Error ? error.message : "Pengujian koneksi gagal.",
+      );
+      await refresh();
+    } finally {
+      setConnectionTestLoading(false);
+    }
+  }
 
   const selectedParameter = parameters.find(
     (parameter) => parameter.id === selectedParameterId,
@@ -193,7 +226,33 @@ export default function DeviceDashboardPage() {
               lastError={connection?.lastError}
               lastRefresh={lastRefresh}
             />
-            <RestPushApiKey deviceId={device.id} />
+
+            {connection?.protocol === "rest" && (
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleTestConnection}
+                  disabled={connectionTestLoading}
+                  className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <RefreshCw
+                    size={15}
+                    className={connectionTestLoading ? "animate-spin" : ""}
+                  />
+                  {connectionTestLoading ? "Menguji koneksi..." : "Uji Koneksi"}
+                </button>
+
+                {connectionTestMessage && (
+                  <p className={`text-sm ${connectionTestError ? "text-red-600" : "text-emerald-600"}`}>
+                    {connectionTestMessage}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {connection?.protocol === "http_push" && (
+  <RestPushApiKey deviceId={device.id} />
+)}
           </section>
 
           {/* Live Parameters */}

@@ -16,6 +16,65 @@ export type RestPullParameter = {
   isPrimary: boolean;
 };
 
+function toWorkerDotPath(path: string): string | undefined {
+  const normalized = path
+    .trim()
+    .replace(/^\$\.?/, "")
+    .replace(/\[['"]([^'"]+)['"]\]/g, ".$1")
+    .replace(/\[(\d+)\]/g, ".$1")
+    .replace(/^\./, "");
+
+  return normalized && !/[\[\]]/.test(normalized)
+    ? normalized
+    : undefined;
+}
+
+/**
+ * Konversi path Discovery menjadi format yang didukung REST worker.
+ * Contoh: $['Steps'][1]['Counter'] menjadi Steps.1.Counter.
+ */
+export function getWorkerJsonPath(
+  field: DiscoveredField,
+): string | undefined {
+  const selector = field.selector;
+
+  if (selector.kind === "array_match") {
+    const collectionPath = selector.collectionPath?.trim();
+
+    if (collectionPath !== "$" && collectionPath !== "") return undefined;
+
+    const { matchKey, matchValue, valueKey } = selector;
+
+    if (
+      !matchKey ||
+      !/^[A-Za-z0-9_]+$/.test(matchKey) ||
+      !matchValue ||
+      /["'\\\\\r\n]/.test(matchValue) ||
+      !valueKey ||
+      !/^[A-Za-z0-9_]+$/.test(valueKey)
+    ) {
+      return undefined;
+    }
+
+    return `$[?(@.${matchKey}=="${matchValue}")].${valueKey}`;
+  }
+
+  if (selector.kind !== "json_path" || !selector.jsonPath) {
+    return undefined;
+  }
+
+  const normalized = selector.jsonPath
+    .trim()
+    .replace(/^\$\.?/, "")
+    .replace(/\[['"]([^'"]+)['"]\]/g, ".$1")
+    .replace(/\[(\d+)\]/g, ".$1")
+    .replace(/^\./, "");
+
+  if (!normalized || /[\[\]]/.test(normalized)) return undefined;
+
+  return normalized;
+}
+
 export function getValidSelectedDiscoveryFields(
   fields: DiscoveredField[],
   selectedFieldIds: string[],
@@ -23,8 +82,7 @@ export function getValidSelectedDiscoveryFields(
   return fields.filter(
     (field) =>
       selectedFieldIds.includes(field.id) &&
-      field.selector.kind === "json_path" &&
-      Boolean(field.selector.jsonPath) &&
+      Boolean(getWorkerJsonPath(field)) &&
       ["number", "string", "boolean"].includes(field.dataType),
   );
 }
@@ -49,11 +107,12 @@ export function buildDiscoveredParameters(
   const existingPaths = new Set(
     next
       .filter((p) => p.endpointName === endpointName)
-      .map((p) => p.jsonPath),
+      .map((p) => toWorkerDotPath(p.jsonPath) ?? p.jsonPath),
   );
 
   for (const field of selectedFields) {
-    const jsonPath = field.selector.jsonPath!;
+    const jsonPath = getWorkerJsonPath(field);
+    if (!jsonPath) continue;
 
     if (existingPaths.has(jsonPath)) continue;
 

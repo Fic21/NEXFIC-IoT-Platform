@@ -152,8 +152,11 @@ export function discoverApiFields(
         }
       }
 
-      // Tetap telusuri array untuk menemukan struktur lain.
-      // Untuk array biasa, indeks hanya dipakai sebagai sample path.
+      // Array pengukuran bernama menggunakan selector Name,
+      // bukan indeks tetap yang dapat berubah antar respons.
+      if (namedEntries.length > 0) return;
+
+      // Array biasa tetap ditelusuri berdasarkan indeks.
       value.forEach((item, index) => {
         if (isRecord(item) || Array.isArray(item)) {
           walk(item, `${path}[${index}]`);
