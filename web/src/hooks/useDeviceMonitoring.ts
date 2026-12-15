@@ -28,6 +28,7 @@ export function useDeviceMonitoring(deviceId: string) {
   const [endpoints, setEndpoints] = useState<MonitoringEndpoint[]>([]);
 
   const [connection, setConnection] = useState<{
+    protocol: string;
     status: string;
     lastConnectedAt: string | null;
     lastAttemptAt: string | null;

@@ -3,7 +3,7 @@
 // Replace the complete contents of web/src/prisma/contract.prisma
 
 model Users {
-  id                    Uuid      @id(map: "users_pkey") @default(sqlgen_random_uuid())
+  id                    Uuid      @id(map: "users_pkey") @default(sql`gen_random_uuid()`)
   name                  String(storage: varchar, length: 100)
   email                 String(storage: varchar, length: 255) @unique(map: "users_email_key")
   passwordHash          String    @map("password_hash")
@@ -11,6 +11,7 @@ model Users {
   createdAt             DateTime(precision: 6) @default(now()) @map("created_at")
 
   devices               Devices[]
+  dashboardLayouts      DashboardLayouts[]
   userActivityLogs      UserActivityLogs[]
   permissionAuditActor  PermissionAuditLogs[] @relation(name: "permission_audit_actor")
   permissionAuditTarget PermissionAuditLogs[] @relation(name: "permission_audit_target")
@@ -28,7 +29,7 @@ model Users {
 }
 
 model Devices {
-  id           Uuid      @id(map: "devices_pkey") @default(sqlgen_random_uuid())
+  id           Uuid      @id(map: "devices_pkey") @default(sql`gen_random_uuid()`)
   createdAt    DateTime(precision: 6) @default(now()) @map("created_at")
   updatedAt    DateTime(precision: 6) @default(now()) @map("updated_at")
   description  String?
@@ -49,6 +50,7 @@ model Devices {
   alerts       Alerts[]
   alertRules   AlertRules[]
   parameterStates DeviceParameterStates[]
+  dashboardLayouts DashboardLayouts[]
 
   @@index([ownerUserId], name: "devices_owner_user_id_idx")
   @@index([status], name: "devices_status_idx")
@@ -56,7 +58,7 @@ model Devices {
 }
 
 model PermissionAuditLogs {
-  id             Uuid      @id(map: "permission_audit_logs_pkey") @default(sqlgen_random_uuid())
+  id             Uuid      @id(map: "permission_audit_logs_pkey") @default(sql`gen_random_uuid()`)
   action         String(storage: varchar, length: 20)
   actorUserId    Uuid? @map("actor_user_id")
   createdAt      DateTime(precision: 6) @default(now()) @map("created_at")
@@ -71,7 +73,7 @@ model PermissionAuditLogs {
 }
 
 model Permissions {
-  id              Uuid      @id(map: "permissions_pkey") @default(sqlgen_random_uuid())
+  id              Uuid      @id(map: "permissions_pkey") @default(sql`gen_random_uuid()`)
   code            String(storage: varchar, length: 100) @unique(map: "permissions_code_key")
   createdAt       DateTime(precision: 6) @default(now()) @map("created_at")
   description     String?
@@ -82,7 +84,7 @@ model Permissions {
 }
 
 model UserActivityLogs {
-  id          Uuid      @id(map: "user_activity_logs_pkey") @default(sqlgen_random_uuid())
+  id          Uuid      @id(map: "user_activity_logs_pkey") @default(sql`gen_random_uuid()`)
   action      String(storage: varchar, length: 50)
   createdAt   DateTime(precision: 6) @default(now()) @map("created_at")
   description String?
@@ -115,7 +117,7 @@ model UserPermissions {
 // DEVICE CONNECTIONS
 
 model DeviceConnections {
-  id                  Uuid      @id @default(sqlgen_random_uuid())
+  id                  Uuid      @id @default(sql`gen_random_uuid()`)
   deviceId            Uuid @map("device_id")
   name                String(storage: varchar, length: 120)
   protocol            String(storage: varchar, length: 30)
@@ -157,7 +159,7 @@ model DeviceConnections {
 // REST API
 
 model RestApiConfigurations {
-  id             Uuid      @id @default(sqlgen_random_uuid())
+  id             Uuid      @id @default(sql`gen_random_uuid()`)
   connectionId   Uuid @unique @map("connection_id")
   baseUrl        String @map("base_url")
   timeoutMs      Int @default(10000) @map("timeout_ms")
@@ -174,7 +176,7 @@ model RestApiConfigurations {
 }
 
 model RestApiEndpoints {
-  id             Uuid      @id @default(sqlgen_random_uuid())
+  id             Uuid      @id @default(sql`gen_random_uuid()`)
   configurationId Uuid @map("configuration_id")
   name           String(storage: varchar, length: 120)
   method         String(storage: varchar, length: 10)
@@ -186,21 +188,71 @@ model RestApiEndpoints {
   requestBody    Json? @map("request_body")
   responseFormat String(storage: varchar, length: 30) @default("json") @map("response_format")
   responsePath   String? @map("response_path")
+  dataCategory   String(storage: varchar, length: 30) @default("telemetry") @map("data_category")
+  isRequired     Boolean @default(true) @map("is_required")
+  historyEnabled Boolean @default(false) @map("history_enabled")
+  fieldMappings Json? @map("field_mappings")
   createdAt      DateTime(precision: 6) @default(now()) @map("created_at")
   updatedAt      DateTime(precision: 6) @default(now()) @map("updated_at")
 
   configuration RestApiConfigurations @relation(fields: [configurationId], references: [id], onDelete: Cascade, map: "rest_api_endpoints_configuration_id_fkey")
   mappings      RestApiParameterMappings[]
+  endpointData  RestApiEndpointData?
+  endpointHistory RestApiEndpointHistory[]
+  endpointEvents RestApiEndpointEvents[]
 
   @@index([configurationId], name: "rest_api_endpoints_configuration_id_idx")
   @@index([enabled], name: "rest_api_endpoints_enabled_idx")
   @@map("rest_api_endpoints")
 }
 
+
+
+// REST API ENDPOINT STORAGE
+
+model RestApiEndpointData {
+  id          Uuid      @id @default(sql`gen_random_uuid()`)
+  endpointId  Uuid @unique @map("endpoint_id")
+  payload     Json
+  collectedAt DateTime(precision: 6) @default(now()) @map("collected_at")
+  updatedAt   DateTime(precision: 6) @default(now()) @map("updated_at")
+
+  endpoint RestApiEndpoints @relation(fields: [endpointId], references: [id], onDelete: Cascade, map: "rest_api_endpoint_data_endpoint_id_fkey")
+
+  @@map("rest_api_endpoint_data")
+}
+
+model RestApiEndpointHistory {
+  id          Uuid      @id @default(sql`gen_random_uuid()`)
+  endpointId  Uuid @map("endpoint_id")
+  payload     Json
+  collectedAt DateTime(precision: 6) @default(now()) @map("collected_at")
+
+  endpoint RestApiEndpoints @relation(fields: [endpointId], references: [id], onDelete: Cascade, map: "rest_api_endpoint_history_endpoint_id_fkey")
+
+  @@index([endpointId, collectedAt], name: "rest_api_endpoint_history_endpoint_collected_idx")
+  @@map("rest_api_endpoint_history")
+}
+
+model RestApiEndpointEvents {
+  id         Uuid      @id @default(sql`gen_random_uuid()`)
+  endpointId Uuid @map("endpoint_id")
+  eventType  String(storage: varchar, length: 80)? @map("event_type")
+  severity   String(storage: varchar, length: 20)?
+  payload    Json
+  occurredAt DateTime(precision: 6)? @map("occurred_at")
+  receivedAt DateTime(precision: 6) @default(now()) @map("received_at")
+
+  endpoint RestApiEndpoints @relation(fields: [endpointId], references: [id], onDelete: Cascade, map: "rest_api_endpoint_events_endpoint_id_fkey")
+
+  @@index([endpointId, receivedAt], name: "rest_api_endpoint_events_endpoint_received_idx")
+  @@map("rest_api_endpoint_events")
+}
+
 // MQTT
 
 model MqttConfigurations {
-  id                Uuid      @id @default(sqlgen_random_uuid())
+  id                Uuid      @id @default(sql`gen_random_uuid()`)
   connectionId      Uuid @unique @map("connection_id")
   brokerHost        String @map("broker_host")
   brokerPort        Int @default(1883) @map("broker_port")
@@ -219,7 +271,7 @@ model MqttConfigurations {
 }
 
 model MqttTopics {
-  id              Uuid      @id @default(sqlgen_random_uuid())
+  id              Uuid      @id @default(sql`gen_random_uuid()`)
   configurationId Uuid @map("configuration_id")
   topic           String
   direction       String(storage: varchar, length: 10)
@@ -239,7 +291,7 @@ model MqttTopics {
 // MODBUS
 
 model ModbusConfigurations {
-  id              Uuid      @id @default(sqlgen_random_uuid())
+  id              Uuid      @id @default(sql`gen_random_uuid()`)
   connectionId    Uuid @unique @map("connection_id")
   transport       String(storage: varchar, length: 10)
   host            String?
@@ -262,7 +314,7 @@ model ModbusConfigurations {
 }
 
 model ModbusRegisterMappings {
-  id              Uuid      @id @default(sqlgen_random_uuid())
+  id              Uuid      @id @default(sql`gen_random_uuid()`)
   configurationId Uuid @map("configuration_id")
   name            String(storage: varchar, length: 120)
   functionCode    Int @map("function_code")
@@ -285,7 +337,7 @@ model ModbusRegisterMappings {
 // ENCRYPTED CONNECTION SECRETS
 
 model ConnectionSecrets {
-  id             Uuid      @id @default(sqlgen_random_uuid())
+  id             Uuid      @id @default(sql`gen_random_uuid()`)
   connectionId   Uuid @map("connection_id")
   secretType     String(storage: varchar, length: 40) @map("secret_type")
   ciphertext     String
@@ -304,7 +356,7 @@ model ConnectionSecrets {
 // DEVICE PARAMETERS AND SOURCES
 
 model DeviceParameters {
-  id          Uuid      @id @default(sqlgen_random_uuid())
+  id          Uuid      @id @default(sql`gen_random_uuid()`)
   deviceId    Uuid @map("device_id")
   code        String(storage: varchar, length: 100)
   name        String(storage: varchar, length: 120)
@@ -327,7 +379,7 @@ model DeviceParameters {
 }
 
 model DeviceParameterSources {
-  id            Uuid      @id @default(sqlgen_random_uuid())
+  id            Uuid      @id @default(sql`gen_random_uuid()`)
   parameterId   Uuid @map("parameter_id")
   connectionId  Uuid @map("connection_id")
   sourceType    String(storage: varchar, length: 30) @map("source_type")
@@ -352,7 +404,7 @@ model DeviceParameterSources {
 }
 
 model RestApiParameterMappings {
-  id             Uuid      @id @default(sqlgen_random_uuid())
+  id             Uuid      @id @default(sql`gen_random_uuid()`)
   sourceId       Uuid @unique @map("source_id")
   endpointId     Uuid @map("endpoint_id")
   jsonPath       String @map("json_path")
@@ -367,7 +419,7 @@ model RestApiParameterMappings {
 }
 
 model MqttParameterMappings {
-  id          Uuid      @id @default(sqlgen_random_uuid())
+  id          Uuid      @id @default(sql`gen_random_uuid()`)
   sourceId    Uuid @unique @map("source_id")
   topicId     Uuid @map("topic_id")
   jsonPath    String? @map("json_path")
@@ -382,7 +434,7 @@ model MqttParameterMappings {
 }
 
 model ModbusParameterMappings {
-  id               Uuid      @id @default(sqlgen_random_uuid())
+  id               Uuid      @id @default(sql`gen_random_uuid()`)
   sourceId         Uuid @map("source_id")
   registerMappingId Uuid @map("register_mapping_id")
   createdAt        DateTime(precision: 6) @default(now()) @map("created_at")
@@ -398,7 +450,7 @@ model ModbusParameterMappings {
 // TELEMETRY
 
 model TelemetryRaw {
-  id           Uuid      @id @default(sqlgen_random_uuid())
+  id           Uuid      @id @default(sql`gen_random_uuid()`)
   deviceId     Uuid @map("device_id")
   connectionId Uuid @map("connection_id")
   sourceId     Uuid? @map("source_id")
@@ -416,7 +468,7 @@ model TelemetryRaw {
 }
 
 model DeviceTelemetry {
-  id           Uuid      @id @default(sqlgen_random_uuid())
+  id           Uuid      @id @default(sql`gen_random_uuid()`)
   deviceId     Uuid @map("device_id")
   parameterId  Uuid @map("parameter_id")
   connectionId Uuid? @map("connection_id")
@@ -440,7 +492,7 @@ model DeviceTelemetry {
 }
 
 model DeviceParameterStates {
-  id           Uuid      @id @default(sqlgen_random_uuid())
+  id           Uuid      @id @default(sql`gen_random_uuid()`)
   deviceId     Uuid @map("device_id")
   parameterId  Uuid @unique @map("parameter_id")
   numericValue Float? @map("numeric_value")
@@ -460,7 +512,7 @@ model DeviceParameterStates {
 // CONNECTION EVENTS
 
 model ConnectionEvents {
-  id           Uuid      @id @default(sqlgen_random_uuid())
+  id           Uuid      @id @default(sql`gen_random_uuid()`)
   connectionId Uuid @map("connection_id")
   eventType    String(storage: varchar, length: 40) @map("event_type")
   status       String(storage: varchar, length: 20)
@@ -477,7 +529,7 @@ model ConnectionEvents {
 // ALERT ENGINE
 
 model AlertRules {
-  id             Uuid      @id @default(sqlgen_random_uuid())
+  id             Uuid      @id @default(sql`gen_random_uuid()`)
   deviceId       Uuid? @map("device_id")
   parameterId    Uuid? @map("parameter_id")
   name           String(storage: varchar, length: 120)
@@ -503,7 +555,7 @@ model AlertRules {
 }
 
 model Alerts {
-  id                Uuid      @id @default(sqlgen_random_uuid())
+  id                Uuid      @id @default(sql`gen_random_uuid()`)
   fingerprint       String(storage: varchar, length: 255) @unique(map: "alerts_fingerprint_key")
   ruleId            Uuid? @map("rule_id")
   deviceId          Uuid? @map("device_id")
@@ -542,7 +594,7 @@ model Alerts {
 }
 
 model AlertEvents {
-  id        Uuid      @id @default(sqlgen_random_uuid())
+  id        Uuid      @id @default(sql`gen_random_uuid()`)
   alertId   Uuid @map("alert_id")
   actorUserId Uuid? @map("actor_user_id")
   eventType String(storage: varchar, length: 40) @map("event_type")
@@ -558,7 +610,7 @@ model AlertEvents {
 }
 
 model AlertAssignments {
-  id               Uuid      @id @default(sqlgen_random_uuid())
+  id               Uuid      @id @default(sql`gen_random_uuid()`)
   alertId          Uuid @map("alert_id")
   userId           Uuid @map("user_id")
   assignedByUserId Uuid? @map("assigned_by_user_id")
@@ -575,7 +627,7 @@ model AlertAssignments {
 }
 
 model AlertNotifications {
-  id          Uuid      @id @default(sqlgen_random_uuid())
+  id          Uuid      @id @default(sql`gen_random_uuid()`)
   alertId     Uuid @map("alert_id")
   userId      Uuid @map("user_id")
   channel     String(storage: varchar, length: 20)
@@ -591,4 +643,21 @@ model AlertNotifications {
   @@index([userId, status], name: "alert_notifications_user_status_idx")
   @@index([alertId], name: "alert_notifications_alert_id_idx")
   @@map("alert_notifications")
+}
+
+model DashboardLayouts {
+  id           Uuid      @id @default(sql`gen_random_uuid()`)
+  userId       Uuid      @map("user_id")
+  deviceId     Uuid      @map("device_id")
+  name         String(storage: varchar, length: 120) @default("Default")
+  layoutConfig Json      @map("layout_config")
+  createdAt    DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt    DateTime(precision: 6) @default(now()) @map("updated_at")
+
+  user   Users   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device Devices @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceId], map: "dashboard_layouts_user_device_key")
+  @@index([deviceId], map: "dashboard_layouts_device_id_idx")
+  @@map("dashboard_layouts")
 }

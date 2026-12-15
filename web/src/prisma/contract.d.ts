@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'e62a6e7921a64a2425ffc37f530ff2d5f05bdc52c2dd98a8a30ebc75f91bbec7'>;
+  StorageHashBase<'862b05a9b6d6e500dc24340d685f0b9d899b17a5cb7121694b840dba10b8a821'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -421,6 +421,18 @@ export namespace Models {
     connection: public_DeviceConnections;
     readonly [RelationKeys]?: 'connection';
   };
+  export type public_DashboardLayouts = {
+    createdAt: FieldOutputTypes['public']['DashboardLayouts']['createdAt'];
+    deviceId: FieldOutputTypes['public']['DashboardLayouts']['deviceId'];
+    id: FieldOutputTypes['public']['DashboardLayouts']['id'];
+    layoutConfig: FieldOutputTypes['public']['DashboardLayouts']['layoutConfig'];
+    name: FieldOutputTypes['public']['DashboardLayouts']['name'];
+    updatedAt: FieldOutputTypes['public']['DashboardLayouts']['updatedAt'];
+    userId: FieldOutputTypes['public']['DashboardLayouts']['userId'];
+    device: public_Devices;
+    user: public_Users;
+    readonly [RelationKeys]?: 'device' | 'user';
+  };
   export type public_DeviceConnections = {
     connectionStatus: FieldOutputTypes['public']['DeviceConnections']['connectionStatus'];
     createdAt: FieldOutputTypes['public']['DeviceConnections']['createdAt'];
@@ -429,11 +441,14 @@ export namespace Models {
     deletionReason: FieldOutputTypes['public']['DeviceConnections']['deletionReason'];
     deviceId: FieldOutputTypes['public']['DeviceConnections']['deviceId'];
     enabled: FieldOutputTypes['public']['DeviceConnections']['enabled'];
+    heartbeatIntervalMs: FieldOutputTypes['public']['DeviceConnections']['heartbeatIntervalMs'];
     id: FieldOutputTypes['public']['DeviceConnections']['id'];
     lastAttemptAt: FieldOutputTypes['public']['DeviceConnections']['lastAttemptAt'];
     lastConnectedAt: FieldOutputTypes['public']['DeviceConnections']['lastConnectedAt'];
     lastError: FieldOutputTypes['public']['DeviceConnections']['lastError'];
+    lastSeenAt: FieldOutputTypes['public']['DeviceConnections']['lastSeenAt'];
     name: FieldOutputTypes['public']['DeviceConnections']['name'];
+    offlineTimeoutMs: FieldOutputTypes['public']['DeviceConnections']['offlineTimeoutMs'];
     protocol: FieldOutputTypes['public']['DeviceConnections']['protocol'];
     retryCount: FieldOutputTypes['public']['DeviceConnections']['retryCount'];
     updatedAt: FieldOutputTypes['public']['DeviceConnections']['updatedAt'];
@@ -551,6 +566,7 @@ export namespace Models {
     alertRules: public_AlertRules[];
     alerts: public_Alerts[];
     connections: public_DeviceConnections[];
+    dashboardLayouts: public_DashboardLayouts[];
     ownerUser: public_Users | null;
     parameterStates: public_DeviceParameterStates[];
     parameters: public_DeviceParameters[];
@@ -560,6 +576,7 @@ export namespace Models {
       | 'alertRules'
       | 'alerts'
       | 'connections'
+      | 'dashboardLayouts'
       | 'ownerUser'
       | 'parameterStates'
       | 'parameters'
@@ -686,11 +703,43 @@ export namespace Models {
     endpoints: public_RestApiEndpoints[];
     readonly [RelationKeys]?: 'connection' | 'endpoints';
   };
+  export type public_RestApiEndpointData = {
+    collectedAt: FieldOutputTypes['public']['RestApiEndpointData']['collectedAt'];
+    endpointId: FieldOutputTypes['public']['RestApiEndpointData']['endpointId'];
+    id: FieldOutputTypes['public']['RestApiEndpointData']['id'];
+    payload: FieldOutputTypes['public']['RestApiEndpointData']['payload'];
+    updatedAt: FieldOutputTypes['public']['RestApiEndpointData']['updatedAt'];
+    endpoint: public_RestApiEndpoints;
+    readonly [RelationKeys]?: 'endpoint';
+  };
+  export type public_RestApiEndpointEvents = {
+    endpointId: FieldOutputTypes['public']['RestApiEndpointEvents']['endpointId'];
+    eventType: FieldOutputTypes['public']['RestApiEndpointEvents']['eventType'];
+    id: FieldOutputTypes['public']['RestApiEndpointEvents']['id'];
+    occurredAt: FieldOutputTypes['public']['RestApiEndpointEvents']['occurredAt'];
+    payload: FieldOutputTypes['public']['RestApiEndpointEvents']['payload'];
+    receivedAt: FieldOutputTypes['public']['RestApiEndpointEvents']['receivedAt'];
+    severity: FieldOutputTypes['public']['RestApiEndpointEvents']['severity'];
+    endpoint: public_RestApiEndpoints;
+    readonly [RelationKeys]?: 'endpoint';
+  };
+  export type public_RestApiEndpointHistory = {
+    collectedAt: FieldOutputTypes['public']['RestApiEndpointHistory']['collectedAt'];
+    endpointId: FieldOutputTypes['public']['RestApiEndpointHistory']['endpointId'];
+    id: FieldOutputTypes['public']['RestApiEndpointHistory']['id'];
+    payload: FieldOutputTypes['public']['RestApiEndpointHistory']['payload'];
+    endpoint: public_RestApiEndpoints;
+    readonly [RelationKeys]?: 'endpoint';
+  };
   export type public_RestApiEndpoints = {
     configurationId: FieldOutputTypes['public']['RestApiEndpoints']['configurationId'];
     createdAt: FieldOutputTypes['public']['RestApiEndpoints']['createdAt'];
+    dataCategory: FieldOutputTypes['public']['RestApiEndpoints']['dataCategory'];
     enabled: FieldOutputTypes['public']['RestApiEndpoints']['enabled'];
+    fieldMappings: FieldOutputTypes['public']['RestApiEndpoints']['fieldMappings'];
+    historyEnabled: FieldOutputTypes['public']['RestApiEndpoints']['historyEnabled'];
     id: FieldOutputTypes['public']['RestApiEndpoints']['id'];
+    isRequired: FieldOutputTypes['public']['RestApiEndpoints']['isRequired'];
     method: FieldOutputTypes['public']['RestApiEndpoints']['method'];
     name: FieldOutputTypes['public']['RestApiEndpoints']['name'];
     path: FieldOutputTypes['public']['RestApiEndpoints']['path'];
@@ -702,8 +751,12 @@ export namespace Models {
     responsePath: FieldOutputTypes['public']['RestApiEndpoints']['responsePath'];
     updatedAt: FieldOutputTypes['public']['RestApiEndpoints']['updatedAt'];
     configuration: public_RestApiConfigurations;
+    endpointData: public_RestApiEndpointData | null;
+    endpointEvents: public_RestApiEndpointEvents[];
+    endpointHistory: public_RestApiEndpointHistory[];
     mappings: public_RestApiParameterMappings[];
-    readonly [RelationKeys]?: 'configuration' | 'mappings';
+    readonly [RelationKeys]?:
+      'configuration' | 'endpointData' | 'endpointEvents' | 'endpointHistory' | 'mappings';
   };
   export type public_RestApiParameterMappings = {
     createdAt: FieldOutputTypes['public']['RestApiParameterMappings']['createdAt'];
@@ -762,6 +815,7 @@ export namespace Models {
     alertNotifications: public_AlertNotifications[];
     assignedAlerts: public_AlertAssignments[];
     createdAlertRules: public_AlertRules[];
+    dashboardLayouts: public_DashboardLayouts[];
     devices: public_Devices[];
     grantedPermissions: public_UserPermissions[];
     permissionAuditActor: public_PermissionAuditLogs[];
@@ -776,6 +830,7 @@ export namespace Models {
       | 'alertNotifications'
       | 'assignedAlerts'
       | 'createdAlertRules'
+      | 'dashboardLayouts'
       | 'devices'
       | 'grantedPermissions'
       | 'permissionAuditActor'
@@ -795,6 +850,7 @@ export declare const models: {
     Alerts: Models.public_Alerts;
     ConnectionEvents: Models.public_ConnectionEvents;
     ConnectionSecrets: Models.public_ConnectionSecrets;
+    DashboardLayouts: Models.public_DashboardLayouts;
     DeviceConnections: Models.public_DeviceConnections;
     DeviceParameterSources: Models.public_DeviceParameterSources;
     DeviceParameterStates: Models.public_DeviceParameterStates;
@@ -810,6 +866,9 @@ export declare const models: {
     PermissionAuditLogs: Models.public_PermissionAuditLogs;
     Permissions: Models.public_Permissions;
     RestApiConfigurations: Models.public_RestApiConfigurations;
+    RestApiEndpointData: Models.public_RestApiEndpointData;
+    RestApiEndpointEvents: Models.public_RestApiEndpointEvents;
+    RestApiEndpointHistory: Models.public_RestApiEndpointHistory;
     RestApiEndpoints: Models.public_RestApiEndpoints;
     RestApiParameterMappings: Models.public_RestApiParameterMappings;
     TelemetryRaw: Models.public_TelemetryRaw;
@@ -1770,6 +1829,111 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly dashboard_layouts: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly device_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly layout_config: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'Default'>;
+                  };
+                  readonly typeParams: { readonly length: 120 };
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                {
+                  readonly columns: readonly ['user_id', 'device_id'];
+                  readonly name: 'dashboard_layouts_user_device_key';
+                },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'dashboard_layouts_device_id_idx';
+                  readonly columns: readonly ['device_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'dashboard_layouts_user_id_idx_6c952402';
+                  readonly prefix: 'dashboard_layouts_user_id_idx';
+                  readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'dashboard_layouts';
+                    readonly columns: readonly ['user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'dashboard_layouts';
+                    readonly columns: readonly ['device_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'devices';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly device_connections: {
               columns: {
                 readonly connection_status: {
@@ -1826,6 +1990,16 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly heartbeat_interval_ms: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 10000>;
+                  };
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
@@ -1856,11 +2030,28 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly last_seen_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
                 readonly name: {
                   readonly dataType: 'pg/varchar';
                   readonly codecId: 'sql/varchar@1';
                   readonly nullable: false;
                   readonly typeParams: { readonly length: 120 };
+                  readonly many: false;
+                };
+                readonly offline_timeout_ms: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 30000>;
+                  };
                   readonly many: false;
                 };
                 readonly protocol: {
@@ -1902,6 +2093,12 @@ type ContractBase = Omit<
                   readonly name: 'device_connections_device_id_idx_8f329912';
                   readonly prefix: 'device_connections_device_id_idx';
                   readonly columns: readonly ['device_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'device_connections_last_seen_idx_09dbcba3';
+                  readonly prefix: 'device_connections_last_seen_idx';
+                  readonly columns: readonly ['last_seen_at'];
                   readonly unique: false;
                 },
                 {
@@ -3481,6 +3678,217 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly rest_api_endpoint_data: {
+              columns: {
+                readonly collected_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly endpoint_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly payload: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['endpoint_id'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rest_api_endpoint_data';
+                    readonly columns: readonly ['endpoint_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rest_api_endpoints';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'rest_api_endpoint_data_endpoint_id_fkey';
+                },
+              ];
+            };
+            readonly rest_api_endpoint_events: {
+              columns: {
+                readonly endpoint_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly event_type: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 80 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly occurred_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly payload: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly received_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly severity: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'rest_api_endpoint_events_endpoint_id_idx_efab6ef5';
+                  readonly prefix: 'rest_api_endpoint_events_endpoint_id_idx';
+                  readonly columns: readonly ['endpoint_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'rest_api_endpoint_events_endpoint_received_idx_82b296b3';
+                  readonly prefix: 'rest_api_endpoint_events_endpoint_received_idx';
+                  readonly columns: readonly ['endpoint_id', 'received_at'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rest_api_endpoint_events';
+                    readonly columns: readonly ['endpoint_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rest_api_endpoints';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'rest_api_endpoint_events_endpoint_id_fkey';
+                },
+              ];
+            };
+            readonly rest_api_endpoint_history: {
+              columns: {
+                readonly collected_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly endpoint_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly payload: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'rest_api_endpoint_history_endpoint_collected_idx_6dcc9164';
+                  readonly prefix: 'rest_api_endpoint_history_endpoint_collected_idx';
+                  readonly columns: readonly ['endpoint_id', 'collected_at'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'rest_api_endpoint_history_endpoint_id_idx_efab6ef5';
+                  readonly prefix: 'rest_api_endpoint_history_endpoint_id_idx';
+                  readonly columns: readonly ['endpoint_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rest_api_endpoint_history';
+                    readonly columns: readonly ['endpoint_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rest_api_endpoints';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'rest_api_endpoint_history_endpoint_id_fkey';
+                },
+              ];
+            };
             readonly rest_api_endpoints: {
               columns: {
                 readonly configuration_id: {
@@ -3497,6 +3905,17 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 6 };
                   readonly many: false;
                 };
+                readonly data_category: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'telemetry'>;
+                  };
+                  readonly typeParams: { readonly length: 30 };
+                  readonly many: false;
+                };
                 readonly enabled: {
                   readonly dataType: 'pg/bool';
                   readonly codecId: 'pg/bool@1';
@@ -3507,6 +3926,22 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly field_mappings: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly history_enabled: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
@@ -3514,6 +3949,16 @@ type ContractBase = Omit<
                   readonly default: {
                     readonly kind: 'function';
                     readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly is_required: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
                   };
                   readonly many: false;
                 };
@@ -4118,6 +4563,10 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ConnectionSecrets';
     };
+    readonly dashboard_layouts: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'DashboardLayouts';
+    };
     readonly device_connections: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'DeviceConnections';
@@ -4174,6 +4623,18 @@ type ContractBase = Omit<
     readonly rest_api_configurations: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'RestApiConfigurations';
+    };
+    readonly rest_api_endpoint_data: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'RestApiEndpointData';
+    };
+    readonly rest_api_endpoint_events: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'RestApiEndpointEvents';
+    };
+    readonly rest_api_endpoint_history: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'RestApiEndpointHistory';
     };
     readonly rest_api_endpoints: {
       readonly namespace: 'public' & NamespaceId;
@@ -4997,6 +5458,89 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly DashboardLayouts: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly deviceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly layoutConfig: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: {
+              readonly device: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Devices';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['deviceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Users';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'dashboard_layouts';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly deviceId: { readonly column: 'device_id' };
+                readonly id: { readonly column: 'id' };
+                readonly layoutConfig: { readonly column: 'layout_config' };
+                readonly name: { readonly column: 'name' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+                readonly userId: { readonly column: 'user_id' };
+              };
+            };
+          };
           readonly DeviceConnections: {
             readonly fields: {
               readonly connectionStatus: {
@@ -5039,6 +5583,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
+              readonly heartbeatIntervalMs: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -5063,6 +5611,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly lastSeenAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
               readonly name: {
                 readonly nullable: false;
                 readonly type: {
@@ -5070,6 +5626,10 @@ type ContractBase = Omit<
                   readonly codecId: 'sql/varchar@1';
                   readonly typeParams: { readonly length: 120 };
                 };
+              };
+              readonly offlineTimeoutMs: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly protocol: {
                 readonly nullable: false;
@@ -5219,11 +5779,14 @@ type ContractBase = Omit<
                 readonly deletionReason: { readonly column: 'deletion_reason' };
                 readonly deviceId: { readonly column: 'device_id' };
                 readonly enabled: { readonly column: 'enabled' };
+                readonly heartbeatIntervalMs: { readonly column: 'heartbeat_interval_ms' };
                 readonly id: { readonly column: 'id' };
                 readonly lastAttemptAt: { readonly column: 'last_attempt_at' };
                 readonly lastConnectedAt: { readonly column: 'last_connected_at' };
                 readonly lastError: { readonly column: 'last_error' };
+                readonly lastSeenAt: { readonly column: 'last_seen_at' };
                 readonly name: { readonly column: 'name' };
+                readonly offlineTimeoutMs: { readonly column: 'offline_timeout_ms' };
                 readonly protocol: { readonly column: 'protocol' };
                 readonly retryCount: { readonly column: 'retry_count' };
                 readonly updatedAt: { readonly column: 'updated_at' };
@@ -5853,6 +6416,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'DeviceConnections';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['deviceId'];
+                };
+              };
+              readonly dashboardLayouts: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DashboardLayouts';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -6722,6 +7296,186 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly RestApiEndpointData: {
+            readonly fields: {
+              readonly collectedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly endpointId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly payload: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly endpoint: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RestApiEndpoints';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['endpointId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'rest_api_endpoint_data';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly collectedAt: { readonly column: 'collected_at' };
+                readonly endpointId: { readonly column: 'endpoint_id' };
+                readonly id: { readonly column: 'id' };
+                readonly payload: { readonly column: 'payload' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly RestApiEndpointEvents: {
+            readonly fields: {
+              readonly endpointId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly eventType: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 80 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly occurredAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly payload: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly receivedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly severity: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly endpoint: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RestApiEndpoints';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['endpointId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'rest_api_endpoint_events';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly endpointId: { readonly column: 'endpoint_id' };
+                readonly eventType: { readonly column: 'event_type' };
+                readonly id: { readonly column: 'id' };
+                readonly occurredAt: { readonly column: 'occurred_at' };
+                readonly payload: { readonly column: 'payload' };
+                readonly receivedAt: { readonly column: 'received_at' };
+                readonly severity: { readonly column: 'severity' };
+              };
+            };
+          };
+          readonly RestApiEndpointHistory: {
+            readonly fields: {
+              readonly collectedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly endpointId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly payload: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+            };
+            readonly relations: {
+              readonly endpoint: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RestApiEndpoints';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['endpointId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'rest_api_endpoint_history';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly collectedAt: { readonly column: 'collected_at' };
+                readonly endpointId: { readonly column: 'endpoint_id' };
+                readonly id: { readonly column: 'id' };
+                readonly payload: { readonly column: 'payload' };
+              };
+            };
+          };
           readonly RestApiEndpoints: {
             readonly fields: {
               readonly configurationId: {
@@ -6736,13 +7490,33 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 6 };
                 };
               };
+              readonly dataCategory: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 30 };
+                };
+              };
               readonly enabled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly fieldMappings: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly historyEnabled: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly isRequired: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
               readonly method: {
                 readonly nullable: false;
@@ -6814,6 +7588,40 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly endpointData: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RestApiEndpointData';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['endpointId'];
+                };
+              };
+              readonly endpointEvents: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RestApiEndpointEvents';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['endpointId'];
+                };
+              };
+              readonly endpointHistory: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RestApiEndpointHistory';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['endpointId'];
+                };
+              };
               readonly mappings: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -6832,8 +7640,12 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly configurationId: { readonly column: 'configuration_id' };
                 readonly createdAt: { readonly column: 'created_at' };
+                readonly dataCategory: { readonly column: 'data_category' };
                 readonly enabled: { readonly column: 'enabled' };
+                readonly fieldMappings: { readonly column: 'field_mappings' };
+                readonly historyEnabled: { readonly column: 'history_enabled' };
                 readonly id: { readonly column: 'id' };
+                readonly isRequired: { readonly column: 'is_required' };
                 readonly method: { readonly column: 'method' };
                 readonly name: { readonly column: 'name' };
                 readonly path: { readonly column: 'path' };
@@ -7254,6 +8066,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['createdByUserId'];
+                };
+              };
+              readonly dashboardLayouts: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DashboardLayouts';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
                 };
               };
               readonly devices: {

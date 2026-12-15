@@ -7,6 +7,8 @@ import type {
 
 import type {
   AdapterContext,
+  EndpointPayload,
+  EndpointFieldMapping,
   ProtocolAdapter,
 } from "../../interfaces/protocol-adapter.js";
 
@@ -20,6 +22,9 @@ interface RestMapping {
 
 interface RestEndpoint {
   id: string;
+  dataCategory: string;
+  historyEnabled: boolean;
+  fieldMappings: EndpointFieldMapping[];
   enabled?: boolean;
   path: string;
   method?: HttpMethod;
@@ -243,20 +248,16 @@ export class RestAdapter implements ProtocolAdapter {
 
     while (!context.signal.aborted) {
       try {
-        const readings = await this.readEndpoint(
+        const snapshot = await this.readEndpoint(
           device,
           config,
           endpoint,
           context.signal,
         );
 
-        if (readings.length === 0) {
-          throw new Error(
-            `Endpoint ${endpoint.path} returned no mapped values`,
-          );
-        }
+        if (context.signal.aborted) break;
 
-        await context.publish(readings);
+      await context.publish(snapshot);
       } catch (error) {
         if (context.signal.aborted) break;
 
@@ -272,7 +273,7 @@ export class RestAdapter implements ProtocolAdapter {
     config: RestConfiguration,
     endpoint: RestEndpoint,
     parentSignal: AbortSignal,
-  ): Promise<NormalizedReading[]> {
+  ): Promise<EndpointPayload> {
     const timeoutMs = Math.max(
       1000,
       endpoint.timeoutMs ??
@@ -492,7 +493,15 @@ export class RestAdapter implements ProtocolAdapter {
         });
       }
 
-      return readings;
+      return {
+        endpointId: endpoint.id,
+        dataCategory: endpoint.dataCategory,
+        payload: result,
+        historyEnabled: endpoint.historyEnabled,
+        fieldMappings: endpoint.fieldMappings ?? [],
+        readings,
+        collectedAt: recordedAt,
+      };
     } finally {
       request.cleanup();
     }

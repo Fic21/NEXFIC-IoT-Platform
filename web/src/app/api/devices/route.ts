@@ -28,6 +28,18 @@ type EndpointInput = {
   requestBody?: JsonValue;
   responseFormat?: string;
   responsePath?: string;
+  dataCategory: "telemetry" | "device_info" | "operational" | "events";
+  isRequired: boolean;
+  historyEnabled: boolean;
+  fieldMappings: {
+    fieldKey: string;
+    fieldName: string;
+    dataType: "number" | "string" | "boolean";
+    externalKey: string;
+    jsonPath: string;
+    priority: number;
+    enabled: boolean;
+  }[];
 };
 
 type ParameterInput = {
@@ -396,6 +408,58 @@ function validateEndpoint(
     throw new Error(`INVALID_RESPONSE_FORMAT_${index}`);
   }
 
+  const allowedCategories = [
+    "telemetry",
+    "device_info",
+    "operational",
+    "events",
+  ] as const;
+
+  const dataCategory = String(input.dataCategory ?? "telemetry").toLowerCase();
+
+  if (!allowedCategories.includes(dataCategory as typeof allowedCategories[number])) {
+    throw new Error(`INVALID_ENDPOINT_CATEGORY_${index}`);
+  }
+
+  if (input.isRequired !== undefined && typeof input.isRequired !== "boolean") {
+    throw new Error(`INVALID_ENDPOINT_REQUIRED_${index}`);
+  }
+
+  if (input.historyEnabled !== undefined && typeof input.historyEnabled !== "boolean") {
+    throw new Error(`INVALID_ENDPOINT_HISTORY_${index}`);
+  }
+
+  const rawFieldMappings = input.fieldMappings ?? [];
+  if (!Array.isArray(rawFieldMappings) || rawFieldMappings.length > 200) {
+    throw new Error(`INVALID_ENDPOINT_FIELD_MAPPINGS_${index}`);
+  }
+
+  const fieldMappings = rawFieldMappings.map((item, mappingIndex) => {
+    if (!isObject(item)) throw new Error(`INVALID_FIELD_MAPPING_${index}_${mappingIndex}`);
+    const dataType = String(item.dataType ?? "").toLowerCase();
+    if (!["number", "string", "boolean"].includes(dataType)) {
+      throw new Error(`INVALID_FIELD_MAPPING_TYPE_${index}_${mappingIndex}`);
+    }
+    const priority = Number(item.priority ?? mappingIndex + 1);
+    if (!Number.isInteger(priority) || priority < 1 || priority > 1000) {
+      throw new Error(`INVALID_FIELD_MAPPING_PRIORITY_${index}_${mappingIndex}`);
+    }
+    return {
+      fieldKey: requiredString(item.fieldKey, "field_key", 100),
+      fieldName: requiredString(item.fieldName, "field_name", 120),
+      dataType: dataType as "number" | "string" | "boolean",
+      externalKey: requiredString(item.externalKey, "field_external_key", 255),
+      jsonPath: requiredString(item.jsonPath, "field_json_path", 500),
+      priority,
+      enabled: item.enabled !== false,
+    };
+  });
+
+  const fieldKeys = fieldMappings.map((item) => item.fieldKey.toLowerCase());
+  if (new Set(fieldKeys).size !== fieldKeys.length) {
+    throw new Error(`DUPLICATE_ENDPOINT_FIELD_KEY_${index}`);
+  }
+
   let queryParameters: JsonObject | undefined;
 
   if (input.queryParameters !== undefined) {
@@ -431,6 +495,15 @@ function validateEndpoint(
       "response_path",
       255
     ),
+    dataCategory: dataCategory as EndpointInput["dataCategory"],
+    isRequired: input.isRequired !== false,
+    historyEnabled:
+      (
+        dataCategory === "device_info" ||
+        dataCategory === "operational" ||
+        dataCategory === "events"
+      ) && input.historyEnabled === true,
+    fieldMappings,
   };
 }
 
@@ -598,10 +671,16 @@ function validatePayload(body: unknown): CreateDeviceInput {
   }
 
   for (const parameter of parameters) {
-    if (
-      !endpointNames.includes(parameter.endpointName.toLowerCase())
-    ) {
+    const targetEndpoint = endpoints.find(
+      endpoint => endpoint.name.toLowerCase() === parameter.endpointName.toLowerCase()
+    );
+
+    if (!targetEndpoint) {
       throw new Error("PARAMETER_ENDPOINT_NOT_FOUND");
+    }
+
+    if (targetEndpoint.dataCategory !== "telemetry") {
+      throw new Error("PARAMETER_ENDPOINT_NOT_TELEMETRY");
     }
   }
 
@@ -661,6 +740,7 @@ function validationError(message: string): boolean {
     message.startsWith("INVALID_") ||
     message.startsWith("DUPLICATE_") ||
     message === "PARAMETER_ENDPOINT_NOT_FOUND" ||
+    message === "PARAMETER_ENDPOINT_NOT_TELEMETRY" ||
     message === "UNEXPECTED_CREDENTIALS"
   );
 }
@@ -1012,6 +1092,10 @@ export async function POST(request: NextRequest) {
             requestBody: endpoint.requestBody,
             responseFormat: endpoint.responseFormat,
             responsePath: endpoint.responsePath,
+            dataCategory: endpoint.dataCategory,
+            isRequired: endpoint.isRequired,
+            historyEnabled: endpoint.historyEnabled,
+            fieldMappings: endpoint.fieldMappings,
           });
 
         endpointIds.set(

@@ -108,7 +108,7 @@ export async function GET(
 
         return true;
       })
-      .slice(0, 500)
+      .slice(0, 250)
       .reverse()
       .map((row) => ({
         recordedAt: row.recordedAt,

@@ -2,6 +2,59 @@ import type {
   DiscoveredField,
 } from "../../../../../lib/rest-pull/api-discovery";
 
+
+export type RestPullFieldMapping = {
+  fieldKey: string;
+  fieldName: string;
+  dataType: "number" | "string" | "boolean";
+  externalKey: string;
+  jsonPath: string;
+  priority: number;
+  enabled: boolean;
+};
+
+export function buildDiscoveredFieldMappings(
+  fields: DiscoveredField[],
+  selectedFieldIds: string[],
+  existingMappings: RestPullFieldMapping[] = [],
+): RestPullFieldMapping[] {
+  const selected = getValidSelectedDiscoveryFields(fields, selectedFieldIds);
+  const next = [...existingMappings];
+  const existingPaths = new Set(next.map((item) => item.jsonPath));
+  const usedKeys = new Set(next.map((item) => item.fieldKey.toLowerCase()));
+
+  for (const field of selected) {
+    const jsonPath = getWorkerJsonPath(field);
+    if (!jsonPath || existingPaths.has(jsonPath)) continue;
+
+    const baseKey = field.sourceKey.trim().toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "") || "field";
+    let fieldKey = baseKey;
+    let suffix = 2;
+    while (usedKeys.has(fieldKey)) fieldKey = `${baseKey}_${suffix++}`;
+
+    usedKeys.add(fieldKey);
+    existingPaths.add(jsonPath);
+    next.push({
+      fieldKey,
+      fieldName: field.sourceKey
+        .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+        .replace(/[_-]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/^./, (character) => character.toUpperCase()),
+      dataType: field.dataType as "number" | "string" | "boolean",
+      externalKey: field.sourceKey,
+      jsonPath,
+      priority: next.length + 1,
+      enabled: true,
+    });
+  }
+
+  return next;
+}
+
 export type RestPullParameter = {
   code: string;
   name: string;

@@ -1,6 +1,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/permissions";
+import {
+  validateBaseUrl as sharedValidateBaseUrl,
+  validateSameOriginUrl as sharedValidateSameOriginUrl,
+  readResponseText,
+} from "@/lib/rest-pull/http-client";
 
 export const runtime = "nodejs";
 
@@ -64,50 +69,22 @@ function validateBaseUrl(value: unknown): URL {
     throw new Error("INVALID_BASE_URL");
   }
 
-  let url: URL;
-
   try {
-    url = new URL(value);
+    return sharedValidateBaseUrl(value);
   } catch {
     throw new Error("INVALID_BASE_URL");
   }
-
-  if (
-    !["http:", "https:"].includes(url.protocol) ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash
-  ) {
-    throw new Error("INVALID_BASE_URL");
-  }
-
-  return url;
 }
 
 function validateSameOriginUrl(
   value: string,
   baseUrl: URL
 ): URL {
-  let url: URL;
-
   try {
-    url = new URL(value, `${baseUrl.origin}/`);
+    return sharedValidateSameOriginUrl(value, baseUrl);
   } catch {
     throw new Error("INVALID_LOGIN_URL");
   }
-
-  if (
-    url.origin !== baseUrl.origin ||
-    !["http:", "https:"].includes(url.protocol) ||
-    url.username ||
-    url.password ||
-    url.hash
-  ) {
-    throw new Error("INVALID_LOGIN_URL");
-  }
-
-  return url;
 }
 
 function extractCookies(headers: Headers): string {
@@ -140,23 +117,18 @@ function extractCookies(headers: Headers): string {
 async function readResponse(
   response: Response
 ): Promise<string> {
-  const maxSize = 1024 * 1024;
-
-  const contentLength = Number(
-    response.headers.get("content-length") || 0
-  );
-
-  if (contentLength > maxSize) {
-    throw new Error("RESPONSE_TOO_LARGE");
+  try {
+    return await readResponseText(response);
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "RESPONSE_TOO_LARGE"
+    ) {
+      throw new Error("RESPONSE_TOO_LARGE");
+    }
+    throw error;
   }
-
-  const text = await response.text();
-
-  if (Buffer.byteLength(text, "utf8") > maxSize) {
-    throw new Error("RESPONSE_TOO_LARGE");
-  }
-
-  return text;
 }
 
 async function requestWithTimeout(

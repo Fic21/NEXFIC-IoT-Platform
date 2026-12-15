@@ -1,9 +1,9 @@
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   ArrowLeft,
   Activity,
-  RefreshCw,
 } from "lucide-react";
 
 type Props = {
@@ -11,15 +11,14 @@ type Props = {
   deviceKey: string;
   deviceType: string;
   refreshing?: boolean;
-  onRefresh: () => void;
+  actions?: ReactNode;
 };
 
 export default function MonitoringHeader({
   name,
   deviceKey,
   deviceType,
-  refreshing = false,
-  onRefresh,
+  actions,
 }: Props) {
   return (
     <>
@@ -42,34 +41,22 @@ export default function MonitoringHeader({
         </Link>
       </header>
 
-      <section className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+      <section className="mt-5 flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-indigo-600">
             <Activity size={14} />
             LIVE MONITORING
           </div>
 
-          <h2 className="mt-2 text-2xl font-bold text-slate-900 md:text-3xl">
+          <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">
             {name}
           </h2>
 
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-500">
             {deviceKey} · {deviceType}
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={refreshing}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
-        >
-          <RefreshCw
-            size={16}
-            className={refreshing ? "animate-spin" : ""}
-          />
-          Refresh
-        </button>
+        <div className="flex items-center justify-end gap-2 self-start md:self-center">{actions}</div>
       </section>
     </>
   );

@@ -18,6 +18,17 @@ type EndpointConfig = {
   timeoutMs: number;
   responseFormat: string;
   responsePath: string | null;
+  dataCategory: string;
+  historyEnabled: boolean;
+  fieldMappings: Array<{
+    fieldKey: string;
+    fieldName: string;
+    dataType: string;
+    externalKey: string;
+    jsonPath: string;
+    priority: number;
+    enabled: boolean;
+  }>;
   headers: Record<string, unknown>;
   queryParams: Record<string, unknown>;
   requestBody: unknown;
@@ -162,6 +173,7 @@ export class DeviceLoader {
         ON rac.connection_id = dc.id
 
       WHERE dc.enabled = TRUE
+  AND dc.deleted_at IS NULL
 
       ORDER BY dc.created_at ASC
     `);
@@ -186,7 +198,10 @@ export class DeviceLoader {
             query_parameters,
             request_body,
             response_format,
-            response_path
+            response_path,
+            data_category,
+            history_enabled,
+            field_mappings
 
           FROM rest_api_endpoints
 
@@ -275,6 +290,10 @@ export class DeviceLoader {
             endpoint.response_path == null
               ? null
               : String(endpoint.response_path),
+
+          dataCategory: String(endpoint.data_category ?? "telemetry"),
+          historyEnabled: Boolean(endpoint.history_enabled),
+          fieldMappings: parseJson(endpoint.field_mappings, []),
 
           headers: {
             ...defaultHeaders,

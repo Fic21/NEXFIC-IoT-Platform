@@ -9,9 +9,30 @@ function resolveDeviceStatus(
   protocol: string | null | undefined,
   connectionStatus: string | null | undefined,
   deviceStatus: string | null | undefined,
+  lastConnectedAt: Date | string | null | undefined,
+  offlineTimeoutMs: number | null | undefined,
 ): string {
   if (protocol?.toLowerCase() === "rest") {
     const status = connectionStatus?.toLowerCase();
+    const lastSuccess = lastConnectedAt
+      ? new Date(lastConnectedAt).getTime()
+      : NaN;
+
+    const timeout =
+      typeof offlineTimeoutMs === "number" && offlineTimeoutMs > 0
+        ? offlineTimeoutMs
+        : 30000;
+
+    const recentlySeen =
+      Number.isFinite(lastSuccess) &&
+      Date.now() - lastSuccess <= timeout;
+
+    if (!recentlySeen) {
+      return ["online", "connected", "disconnected", "offline", "error", "failed"]
+        .includes(status ?? "")
+        ? "offline"
+        : "unknown";
+    }
 
     if (status === "online" || status === "connected") {
       return "online";
@@ -23,7 +44,7 @@ function resolveDeviceStatus(
       status === "error" ||
       status === "failed"
     ) {
-      return "offline";
+      return "degraded";
     }
 
     return "unknown";
@@ -68,6 +89,7 @@ export async function GET() {
         "lastAttemptAt",
         "lastError",
         "retryCount",
+        "offlineTimeoutMs",
       )
       .all();
 
@@ -91,6 +113,8 @@ export async function GET() {
           connection?.protocol,
           connection?.connectionStatus,
           device.status,
+          connection?.lastConnectedAt,
+          connection?.offlineTimeoutMs,
         ),
         protocol: connection?.protocol ?? null,
         connectionStatus: connection?.connectionStatus ?? null,

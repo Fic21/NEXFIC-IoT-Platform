@@ -32,6 +32,10 @@
       "model": "ConnectionSecrets",
       "namespace": "public"
     },
+    "dashboard_layouts": {
+      "model": "DashboardLayouts",
+      "namespace": "public"
+    },
     "device_connections": {
       "model": "DeviceConnections",
       "namespace": "public"
@@ -90,6 +94,18 @@
     },
     "rest_api_configurations": {
       "model": "RestApiConfigurations",
+      "namespace": "public"
+    },
+    "rest_api_endpoint_data": {
+      "model": "RestApiEndpointData",
+      "namespace": "public"
+    },
+    "rest_api_endpoint_events": {
+      "model": "RestApiEndpointEvents",
+      "namespace": "public"
+    },
+    "rest_api_endpoint_history": {
+      "model": "RestApiEndpointHistory",
       "namespace": "public"
     },
     "rest_api_endpoints": {
@@ -1310,6 +1326,129 @@
               "table": "connection_secrets"
             }
           },
+          "DashboardLayouts": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "deviceId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "layoutConfig": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "device": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "deviceId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Devices",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Users",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "deviceId": {
+                  "column": "device_id"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "layoutConfig": {
+                  "column": "layout_config"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "updatedAt": {
+                  "column": "updated_at"
+                },
+                "userId": {
+                  "column": "user_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "dashboard_layouts"
+            }
+          },
           "DeviceConnections": {
             "fields": {
               "connectionStatus": {
@@ -1370,6 +1509,13 @@
                   "kind": "scalar"
                 }
               },
+              "heartbeatIntervalMs": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1404,6 +1550,16 @@
                   "kind": "scalar"
                 }
               },
+              "lastSeenAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
               "name": {
                 "nullable": false,
                 "type": {
@@ -1412,6 +1568,13 @@
                   "typeParams": {
                     "length": 120
                   }
+                }
+              },
+              "offlineTimeoutMs": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
                 }
               },
               "protocol": {
@@ -1621,6 +1784,9 @@
                 "enabled": {
                   "column": "enabled"
                 },
+                "heartbeatIntervalMs": {
+                  "column": "heartbeat_interval_ms"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -1633,8 +1799,14 @@
                 "lastError": {
                   "column": "last_error"
                 },
+                "lastSeenAt": {
+                  "column": "last_seen_at"
+                },
                 "name": {
                   "column": "name"
+                },
+                "offlineTimeoutMs": {
+                  "column": "offline_timeout_ms"
                 },
                 "protocol": {
                   "column": "protocol"
@@ -2569,6 +2741,21 @@
                 },
                 "to": {
                   "model": "DeviceConnections",
+                  "namespace": "public"
+                }
+              },
+              "dashboardLayouts": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "deviceId"
+                  ]
+                },
+                "to": {
+                  "model": "DashboardLayouts",
                   "namespace": "public"
                 }
               },
@@ -3901,6 +4088,271 @@
               "table": "rest_api_configurations"
             }
           },
+          "RestApiEndpointData": {
+            "fields": {
+              "collectedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "endpointId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "payload": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              }
+            },
+            "relations": {
+              "endpoint": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "endpointId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "RestApiEndpoints",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "collectedAt": {
+                  "column": "collected_at"
+                },
+                "endpointId": {
+                  "column": "endpoint_id"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "payload": {
+                  "column": "payload"
+                },
+                "updatedAt": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "rest_api_endpoint_data"
+            }
+          },
+          "RestApiEndpointEvents": {
+            "fields": {
+              "endpointId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "eventType": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 80
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "occurredAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "payload": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
+              "receivedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "severity": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
+              }
+            },
+            "relations": {
+              "endpoint": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "endpointId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "RestApiEndpoints",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "endpointId": {
+                  "column": "endpoint_id"
+                },
+                "eventType": {
+                  "column": "event_type"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "occurredAt": {
+                  "column": "occurred_at"
+                },
+                "payload": {
+                  "column": "payload"
+                },
+                "receivedAt": {
+                  "column": "received_at"
+                },
+                "severity": {
+                  "column": "severity"
+                }
+              },
+              "namespaceId": "public",
+              "table": "rest_api_endpoint_events"
+            }
+          },
+          "RestApiEndpointHistory": {
+            "fields": {
+              "collectedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "endpointId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "payload": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "endpoint": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "endpointId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "RestApiEndpoints",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "collectedAt": {
+                  "column": "collected_at"
+                },
+                "endpointId": {
+                  "column": "endpoint_id"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "payload": {
+                  "column": "payload"
+                }
+              },
+              "namespaceId": "public",
+              "table": "rest_api_endpoint_history"
+            }
+          },
           "RestApiEndpoints": {
             "fields": {
               "configurationId": {
@@ -3920,7 +4372,31 @@
                   }
                 }
               },
+              "dataCategory": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 30
+                  }
+                }
+              },
               "enabled": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "fieldMappings": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
+              "historyEnabled": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/bool@1",
@@ -3931,6 +4407,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "isRequired": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
                   "kind": "scalar"
                 }
               },
@@ -4034,6 +4517,52 @@
                   "namespace": "public"
                 }
               },
+              "endpointData": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "endpointId"
+                  ]
+                },
+                "to": {
+                  "model": "RestApiEndpointData",
+                  "namespace": "public"
+                }
+              },
+              "endpointEvents": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "endpointId"
+                  ]
+                },
+                "to": {
+                  "model": "RestApiEndpointEvents",
+                  "namespace": "public"
+                }
+              },
+              "endpointHistory": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "endpointId"
+                  ]
+                },
+                "to": {
+                  "model": "RestApiEndpointHistory",
+                  "namespace": "public"
+                }
+              },
               "mappings": {
                 "cardinality": "1:N",
                 "on": {
@@ -4058,11 +4587,23 @@
                 "createdAt": {
                   "column": "created_at"
                 },
+                "dataCategory": {
+                  "column": "data_category"
+                },
                 "enabled": {
                   "column": "enabled"
                 },
+                "fieldMappings": {
+                  "column": "field_mappings"
+                },
+                "historyEnabled": {
+                  "column": "history_enabled"
+                },
                 "id": {
                   "column": "id"
+                },
+                "isRequired": {
+                  "column": "is_required"
                 },
                 "method": {
                   "column": "method"
@@ -4687,6 +5228,21 @@
                 },
                 "to": {
                   "model": "AlertRules",
+                  "namespace": "public"
+                }
+              },
+              "dashboardLayouts": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "DashboardLayouts",
                   "namespace": "public"
                 }
               },
@@ -6014,6 +6570,143 @@
                 }
               ]
             },
+            "dashboard_layouts": {
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "device_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "default": {
+                    "expression": "gen_random_uuid()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "layout_config": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "default": {
+                    "kind": "literal",
+                    "value": "Default"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 120
+                  }
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "user_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "dashboard_layouts_user_id_idx_6c952402"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "user_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "dashboard_layouts"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "dashboard_layouts_device_id_idx"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "device_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "dashboard_layouts"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "devices"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "device_id"
+                  ],
+                  "name": "dashboard_layouts_device_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "user_id"
+                  ],
+                  "name": "dashboard_layouts_user_id_idx_6c952402",
+                  "prefix": "dashboard_layouts_user_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "user_id",
+                    "device_id"
+                  ],
+                  "name": "dashboard_layouts_user_device_key"
+                }
+              ]
+            },
             "device_connections": {
               "columns": {
                 "connection_status": {
@@ -6072,6 +6765,15 @@
                   },
                   "nullable": false
                 },
+                "heartbeat_interval_ms": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 10000
+                  },
+                  "nullable": false
+                },
                 "id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
@@ -6102,6 +6804,14 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "last_seen_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
                 "name": {
                   "codecId": "sql/varchar@1",
                   "dataType": "pg/varchar",
@@ -6109,6 +6819,15 @@
                   "typeParams": {
                     "length": 120
                   }
+                },
+                "offline_timeout_ms": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 30000
+                  },
+                  "nullable": false
                 },
                 "protocol": {
                   "codecId": "sql/varchar@1",
@@ -6178,6 +6897,14 @@
                   ],
                   "name": "device_connections_device_id_idx_8f329912",
                   "prefix": "device_connections_device_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "last_seen_at"
+                  ],
+                  "name": "device_connections_last_seen_idx_09dbcba3",
+                  "prefix": "device_connections_last_seen_idx",
                   "unique": false
                 },
                 {
@@ -8108,6 +8835,281 @@
                 }
               ]
             },
+            "rest_api_endpoint_data": {
+              "columns": {
+                "collected_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "endpoint_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "default": {
+                    "expression": "gen_random_uuid()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "payload": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": false
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "unique": [
+                      "endpoint_id"
+                    ]
+                  },
+                  "name": "rest_api_endpoint_data_endpoint_id_fkey",
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "endpoint_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "rest_api_endpoint_data"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "rest_api_endpoints"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "endpoint_id"
+                  ]
+                }
+              ]
+            },
+            "rest_api_endpoint_events": {
+              "columns": {
+                "endpoint_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "event_type": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 80
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "default": {
+                    "expression": "gen_random_uuid()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "occurred_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "payload": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": false
+                },
+                "received_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "severity": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "rest_api_endpoint_events_endpoint_id_idx_efab6ef5"
+                  },
+                  "name": "rest_api_endpoint_events_endpoint_id_fkey",
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "endpoint_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "rest_api_endpoint_events"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "rest_api_endpoints"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "endpoint_id"
+                  ],
+                  "name": "rest_api_endpoint_events_endpoint_id_idx_efab6ef5",
+                  "prefix": "rest_api_endpoint_events_endpoint_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "endpoint_id",
+                    "received_at"
+                  ],
+                  "name": "rest_api_endpoint_events_endpoint_received_idx_82b296b3",
+                  "prefix": "rest_api_endpoint_events_endpoint_received_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "rest_api_endpoint_history": {
+              "columns": {
+                "collected_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "endpoint_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "default": {
+                    "expression": "gen_random_uuid()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "payload": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "rest_api_endpoint_history_endpoint_id_idx_efab6ef5"
+                  },
+                  "name": "rest_api_endpoint_history_endpoint_id_fkey",
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "endpoint_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "rest_api_endpoint_history"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "rest_api_endpoints"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "endpoint_id",
+                    "collected_at"
+                  ],
+                  "name": "rest_api_endpoint_history_endpoint_collected_idx_6dcc9164",
+                  "prefix": "rest_api_endpoint_history_endpoint_collected_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "endpoint_id"
+                  ],
+                  "name": "rest_api_endpoint_history_endpoint_id_idx_efab6ef5",
+                  "prefix": "rest_api_endpoint_history_endpoint_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "rest_api_endpoints": {
               "columns": {
                 "configuration_id": {
@@ -8127,6 +9129,18 @@
                     "precision": 6
                   }
                 },
+                "data_category": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "default": {
+                    "kind": "literal",
+                    "value": "telemetry"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 30
+                  }
+                },
                 "enabled": {
                   "codecId": "pg/bool@1",
                   "dataType": "pg/bool",
@@ -8136,12 +9150,35 @@
                   },
                   "nullable": false
                 },
+                "field_mappings": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": true
+                },
+                "history_enabled": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "default": {
                     "expression": "gen_random_uuid()",
                     "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "is_required": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
                   },
                   "nullable": false
                 },
@@ -8871,7 +9908,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e62a6e7921a64a2425ffc37f530ff2d5f05bdc52c2dd98a8a30ebc75f91bbec7"
+    "storageHash": "862b05a9b6d6e500dc24340d685f0b9d899b17a5cb7121694b840dba10b8a821"
   },
   "capabilities": {
     "postgres": {

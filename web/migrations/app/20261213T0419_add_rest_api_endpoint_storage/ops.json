@@ -1,0 +1,755 @@
+[
+  {
+    "id": "table.rest_api_endpoint_data",
+    "label": "Create table \"rest_api_endpoint_data\"",
+    "summary": "Creates table \"rest_api_endpoint_data\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "rest_api_endpoint_data"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"rest_api_endpoint_data\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"rest_api_endpoint_data\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"rest_api_endpoint_data\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"rest_api_endpoint_data\"",
+        "sql": "CREATE TABLE \"public\".\"rest_api_endpoint_data\" (\n  \"collected_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"endpoint_id\" uuid NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"payload\" json NOT NULL,\n  \"updated_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"rest_api_endpoint_data\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"rest_api_endpoint_data\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"rest_api_endpoint_data\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.rest_api_endpoint_events",
+    "label": "Create table \"rest_api_endpoint_events\"",
+    "summary": "Creates table \"rest_api_endpoint_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "rest_api_endpoint_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"rest_api_endpoint_events\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"rest_api_endpoint_events\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"rest_api_endpoint_events\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"rest_api_endpoint_events\"",
+        "sql": "CREATE TABLE \"public\".\"rest_api_endpoint_events\" (\n  \"endpoint_id\" uuid NOT NULL,\n  \"event_type\" character varying(80),\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"occurred_at\" timestamptz(6),\n  \"payload\" json NOT NULL,\n  \"received_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"severity\" character varying(20),\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"rest_api_endpoint_events\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"rest_api_endpoint_events\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"rest_api_endpoint_events\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.rest_api_endpoint_history",
+    "label": "Create table \"rest_api_endpoint_history\"",
+    "summary": "Creates table \"rest_api_endpoint_history\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "rest_api_endpoint_history"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"rest_api_endpoint_history\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"rest_api_endpoint_history\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"rest_api_endpoint_history\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"rest_api_endpoint_history\"",
+        "sql": "CREATE TABLE \"public\".\"rest_api_endpoint_history\" (\n  \"collected_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"endpoint_id\" uuid NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"payload\" json NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"rest_api_endpoint_history\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"rest_api_endpoint_history\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"rest_api_endpoint_history\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.rest_api_endpoints.data_category",
+    "label": "Add column \"data_category\" to \"rest_api_endpoints\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "data_category",
+        "table": "rest_api_endpoints"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"data_category\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "rest_api_endpoints",
+          "data_category"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"data_category\" on \"rest_api_endpoints\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"data_category\"",
+        "sql": "ALTER TABLE \"public\".\"rest_api_endpoints\" ADD COLUMN \"data_category\" character varying(30) DEFAULT 'telemetry' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"data_category\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "rest_api_endpoints",
+          "data_category"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"data_category\" on \"rest_api_endpoints\""
+        }
+      },
+      {
+        "description": "verify column \"data_category\" has type \"character varying(30)\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "rest_api_endpoints",
+          "data_category",
+          "character varying(30)"
+        ]
+      },
+      {
+        "description": "verify column \"data_category\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "rest_api_endpoints",
+          "data_category",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.rest_api_endpoints.history_enabled",
+    "label": "Add column \"history_enabled\" to \"rest_api_endpoints\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "history_enabled",
+        "table": "rest_api_endpoints"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"history_enabled\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "rest_api_endpoints",
+          "history_enabled"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"history_enabled\" on \"rest_api_endpoints\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"history_enabled\"",
+        "sql": "ALTER TABLE \"public\".\"rest_api_endpoints\" ADD COLUMN \"history_enabled\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"history_enabled\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "rest_api_endpoints",
+          "history_enabled"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"history_enabled\" on \"rest_api_endpoints\""
+        }
+      },
+      {
+        "description": "verify column \"history_enabled\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "rest_api_endpoints",
+          "history_enabled",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"history_enabled\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "rest_api_endpoints",
+          "history_enabled",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.rest_api_endpoints.is_required",
+    "label": "Add column \"is_required\" to \"rest_api_endpoints\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "is_required",
+        "table": "rest_api_endpoints"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"is_required\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "rest_api_endpoints",
+          "is_required"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"is_required\" on \"rest_api_endpoints\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"is_required\"",
+        "sql": "ALTER TABLE \"public\".\"rest_api_endpoints\" ADD COLUMN \"is_required\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"is_required\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "rest_api_endpoints",
+          "is_required"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"is_required\" on \"rest_api_endpoints\""
+        }
+      },
+      {
+        "description": "verify column \"is_required\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "rest_api_endpoints",
+          "is_required",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"is_required\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "rest_api_endpoints",
+          "is_required",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.rest_api_endpoint_data.rest_api_endpoint_data_endpoint_id_key",
+    "label": "Add unique constraint on \"rest_api_endpoint_data\" (endpoint_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "rest_api_endpoint_data_endpoint_id_key",
+        "table": "rest_api_endpoint_data"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"rest_api_endpoint_data_endpoint_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "rest_api_endpoint_data_endpoint_id_key",
+          "public",
+          "\"public\".\"rest_api_endpoint_data\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"rest_api_endpoint_data_endpoint_id_key\" on \"rest_api_endpoint_data\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"rest_api_endpoint_data_endpoint_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"rest_api_endpoint_data\" ADD CONSTRAINT \"rest_api_endpoint_data_endpoint_id_key\" UNIQUE (\"endpoint_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"rest_api_endpoint_data_endpoint_id_key\" exists on (endpoint_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "rest_api_endpoint_data_endpoint_id_key",
+          "public",
+          "\"public\".\"rest_api_endpoint_data\"",
+          "u",
+          "[\"endpoint_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.rest_api_endpoint_events.rest_api_endpoint_events_endpoint_id_idx_efab6ef5",
+    "label": "Create index \"rest_api_endpoint_events_endpoint_id_idx_efab6ef5\" on \"rest_api_endpoint_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "rest_api_endpoint_events_endpoint_id_idx_efab6ef5",
+        "table": "rest_api_endpoint_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"rest_api_endpoint_events_endpoint_id_idx_efab6ef5\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"rest_api_endpoint_events_endpoint_id_idx_efab6ef5\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"rest_api_endpoint_events_endpoint_id_idx_efab6ef5\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"rest_api_endpoint_events_endpoint_id_idx_efab6ef5\"",
+        "sql": "CREATE INDEX \"rest_api_endpoint_events_endpoint_id_idx_efab6ef5\" ON \"public\".\"rest_api_endpoint_events\" (\"endpoint_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"rest_api_endpoint_events_endpoint_id_idx_efab6ef5\" exists on \"rest_api_endpoint_events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"rest_api_endpoint_events_endpoint_id_idx_efab6ef5\"",
+          "i",
+          "I",
+          "\"public\".\"rest_api_endpoint_events\"",
+          "btree",
+          "[\"endpoint_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.rest_api_endpoint_events.rest_api_endpoint_events_endpoint_received_idx_82b296b3",
+    "label": "Create index \"rest_api_endpoint_events_endpoint_received_idx_82b296b3\" on \"rest_api_endpoint_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "rest_api_endpoint_events_endpoint_received_idx_82b296b3",
+        "table": "rest_api_endpoint_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"rest_api_endpoint_events_endpoint_received_idx_82b296b3\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"rest_api_endpoint_events_endpoint_received_idx_82b296b3\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"rest_api_endpoint_events_endpoint_received_idx_82b296b3\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"rest_api_endpoint_events_endpoint_received_idx_82b296b3\"",
+        "sql": "CREATE INDEX \"rest_api_endpoint_events_endpoint_received_idx_82b296b3\" ON \"public\".\"rest_api_endpoint_events\" (\"endpoint_id\", \"received_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"rest_api_endpoint_events_endpoint_received_idx_82b296b3\" exists on \"rest_api_endpoint_events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"rest_api_endpoint_events_endpoint_received_idx_82b296b3\"",
+          "i",
+          "I",
+          "\"public\".\"rest_api_endpoint_events\"",
+          "btree",
+          "[\"endpoint_id\",\"received_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.rest_api_endpoint_history.rest_api_endpoint_history_endpoint_collected_idx_6dcc9164",
+    "label": "Create index \"rest_api_endpoint_history_endpoint_collected_idx_6dcc9164\" on \"rest_api_endpoint_history\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "rest_api_endpoint_history_endpoint_collected_idx_6dcc9164",
+        "table": "rest_api_endpoint_history"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"rest_api_endpoint_history_endpoint_collected_idx_6dcc9164\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"rest_api_endpoint_history_endpoint_collected_idx_6dcc9164\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"rest_api_endpoint_history_endpoint_collected_idx_6dcc9164\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"rest_api_endpoint_history_endpoint_collected_idx_6dcc9164\"",
+        "sql": "CREATE INDEX \"rest_api_endpoint_history_endpoint_collected_idx_6dcc9164\" ON \"public\".\"rest_api_endpoint_history\" (\"endpoint_id\", \"collected_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"rest_api_endpoint_history_endpoint_collected_idx_6dcc9164\" exists on \"rest_api_endpoint_history\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"rest_api_endpoint_history_endpoint_collected_idx_6dcc9164\"",
+          "i",
+          "I",
+          "\"public\".\"rest_api_endpoint_history\"",
+          "btree",
+          "[\"endpoint_id\",\"collected_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.rest_api_endpoint_history.rest_api_endpoint_history_endpoint_id_idx_efab6ef5",
+    "label": "Create index \"rest_api_endpoint_history_endpoint_id_idx_efab6ef5\" on \"rest_api_endpoint_history\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "rest_api_endpoint_history_endpoint_id_idx_efab6ef5",
+        "table": "rest_api_endpoint_history"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"rest_api_endpoint_history_endpoint_id_idx_efab6ef5\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"rest_api_endpoint_history_endpoint_id_idx_efab6ef5\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"rest_api_endpoint_history_endpoint_id_idx_efab6ef5\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"rest_api_endpoint_history_endpoint_id_idx_efab6ef5\"",
+        "sql": "CREATE INDEX \"rest_api_endpoint_history_endpoint_id_idx_efab6ef5\" ON \"public\".\"rest_api_endpoint_history\" (\"endpoint_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"rest_api_endpoint_history_endpoint_id_idx_efab6ef5\" exists on \"rest_api_endpoint_history\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"rest_api_endpoint_history_endpoint_id_idx_efab6ef5\"",
+          "i",
+          "I",
+          "\"public\".\"rest_api_endpoint_history\"",
+          "btree",
+          "[\"endpoint_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.rest_api_endpoint_data.rest_api_endpoint_data_endpoint_id_fkey",
+    "label": "Add foreign key \"rest_api_endpoint_data_endpoint_id_fkey\" on \"rest_api_endpoint_data\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "rest_api_endpoint_data_endpoint_id_fkey",
+        "table": "rest_api_endpoint_data"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"rest_api_endpoint_data_endpoint_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "rest_api_endpoint_data_endpoint_id_fkey",
+          "public",
+          "\"public\".\"rest_api_endpoint_data\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"rest_api_endpoint_data_endpoint_id_fkey\" on \"rest_api_endpoint_data\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"rest_api_endpoint_data_endpoint_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"rest_api_endpoint_data\"\nADD CONSTRAINT \"rest_api_endpoint_data_endpoint_id_fkey\"\nFOREIGN KEY (\"endpoint_id\")\nREFERENCES \"public\".\"rest_api_endpoints\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"rest_api_endpoint_data_endpoint_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "rest_api_endpoint_data_endpoint_id_fkey",
+          "public",
+          "\"public\".\"rest_api_endpoint_data\"",
+          "f",
+          "[\"endpoint_id\"]",
+          "\"public\".\"rest_api_endpoints\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.rest_api_endpoint_events.rest_api_endpoint_events_endpoint_id_fkey",
+    "label": "Add foreign key \"rest_api_endpoint_events_endpoint_id_fkey\" on \"rest_api_endpoint_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "rest_api_endpoint_events_endpoint_id_fkey",
+        "table": "rest_api_endpoint_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"rest_api_endpoint_events_endpoint_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "rest_api_endpoint_events_endpoint_id_fkey",
+          "public",
+          "\"public\".\"rest_api_endpoint_events\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"rest_api_endpoint_events_endpoint_id_fkey\" on \"rest_api_endpoint_events\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"rest_api_endpoint_events_endpoint_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"rest_api_endpoint_events\"\nADD CONSTRAINT \"rest_api_endpoint_events_endpoint_id_fkey\"\nFOREIGN KEY (\"endpoint_id\")\nREFERENCES \"public\".\"rest_api_endpoints\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"rest_api_endpoint_events_endpoint_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "rest_api_endpoint_events_endpoint_id_fkey",
+          "public",
+          "\"public\".\"rest_api_endpoint_events\"",
+          "f",
+          "[\"endpoint_id\"]",
+          "\"public\".\"rest_api_endpoints\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.rest_api_endpoint_history.rest_api_endpoint_history_endpoint_id_fkey",
+    "label": "Add foreign key \"rest_api_endpoint_history_endpoint_id_fkey\" on \"rest_api_endpoint_history\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "rest_api_endpoint_history_endpoint_id_fkey",
+        "table": "rest_api_endpoint_history"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"rest_api_endpoint_history_endpoint_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "rest_api_endpoint_history_endpoint_id_fkey",
+          "public",
+          "\"public\".\"rest_api_endpoint_history\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"rest_api_endpoint_history_endpoint_id_fkey\" on \"rest_api_endpoint_history\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"rest_api_endpoint_history_endpoint_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"rest_api_endpoint_history\"\nADD CONSTRAINT \"rest_api_endpoint_history_endpoint_id_fkey\"\nFOREIGN KEY (\"endpoint_id\")\nREFERENCES \"public\".\"rest_api_endpoints\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"rest_api_endpoint_history_endpoint_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "rest_api_endpoint_history_endpoint_id_fkey",
+          "public",
+          "\"public\".\"rest_api_endpoint_history\"",
+          "f",
+          "[\"endpoint_id\"]",
+          "\"public\".\"rest_api_endpoints\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

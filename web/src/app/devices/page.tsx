@@ -116,7 +116,7 @@ function parseDevices(payload: unknown): Device[] {
 }
 
 function isOnline(status: string) {
-  return ["online", "connected"].includes(status.toLowerCase());
+  return ["online", "connected", "degraded"].includes(status.toLowerCase());
 }
 
 function formatDate(value?: string) {
@@ -1213,21 +1213,27 @@ function DetailItem({
 }
 
 function StatusBadge({ status }: { status: string }) {
+  const normalized = status.toLowerCase();
   const online = isOnline(status);
+  const degraded = normalized === "degraded";
+
+  const colorClass = degraded
+    ? "bg-amber-50 text-amber-700"
+    : online
+      ? "bg-emerald-50 text-emerald-700"
+      : "bg-rose-50 text-rose-700";
+
+  const dotClass = degraded
+    ? "bg-amber-500"
+    : online
+      ? "bg-emerald-500"
+      : "bg-rose-500";
 
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${
-        online
-          ? "bg-emerald-50 text-emerald-700"
-          : "bg-rose-50 text-rose-700"
-      }`}
+      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${colorClass}`}
     >
-      <span
-        className={`h-1.5 w-1.5 rounded-full ${
-          online ? "bg-emerald-500" : "bg-rose-500"
-        }`}
-      />
+      <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
       {status}
     </span>
   );

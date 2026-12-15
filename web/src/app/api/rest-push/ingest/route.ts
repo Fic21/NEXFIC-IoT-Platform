@@ -1,103 +1,319 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { db } from "@/prisma/db";
-import { decryptConnectionSecret } from "@/lib/connection-secrets";
+import {
+  decryptConnectionSecret,
+  type EncryptedSecret,
+} from "@/lib/connection-secrets";
 
 export const runtime = "nodejs";
 
 type JsonObject = Record<string, unknown>;
+type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue };
 
-function errorResponse(message: string, status: number) {
+function toJsonValue(value: unknown): JsonValue {
+  if (value === null) return null;
+
+  if (
+    typeof value === "string" ||
+    typeof value === "boolean"
+  ) return value;
+
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(toJsonValue);
+  }
+
+  if (isObject(value)) {
+    const result: { [key: string]: JsonValue } = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (item !== undefined) result[key] = toJsonValue(item);
+    }
+    return result;
+  }
+
+  return null;
+}
+type ScalarValue = string | number | boolean;
+
+type PushPayload = {
+  device?: {
+    deviceKey?: unknown;
+  };
+  connection?: {
+    protocol?: unknown;
+  };
+  timestamp?: {
+    device?: unknown;
+  };
+  metadata?: JsonObject;
+  data?: JsonObject;
+};
+
+type NormalizedValue = {
+  numericValue: number | null;
+  stringValue: string | null;
+  booleanValue: boolean | null;
+};
+
+function response(
+  message: string,
+  status: number,
+  extra: JsonObject = {},
+) {
   return NextResponse.json(
-    { success: false, message },
-    { status }
+    {
+      success: status >= 200 && status < 300,
+      message,
+      ...extra,
+    },
+    { status },
   );
 }
 
 function isObject(value: unknown): value is JsonObject {
-  return value !== null &&
+  return (
     typeof value === "object" &&
-    !Array.isArray(value);
+    value !== null &&
+    !Array.isArray(value)
+  );
 }
 
 function getApiKey(request: NextRequest): string | null {
   const authorization = request.headers.get("authorization");
 
-  if (authorization?.startsWith("Bearer ")) {
-    return authorization.slice(7).trim() || null;
+  if (authorization) {
+    const match = authorization.match(/^Bearer\s+(.+)$/i);
+
+    if (match?.[1]) {
+      return match[1].trim();
+    }
   }
 
-  return request.headers.get("x-api-key")?.trim() || null;
+  const apiKey = request.headers.get("x-api-key");
+
+  return apiKey?.trim() || null;
 }
 
-function compareKeys(a: string, b: string): boolean {
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
+function safeCompare(
+  received: string,
+  expected: string,
+): boolean {
+  const receivedBuffer = Buffer.from(received, "utf8");
+  const expectedBuffer = Buffer.from(expected, "utf8");
 
-  return left.length === right.length &&
-    timingSafeEqual(left, right);
+  if (
+    receivedBuffer.length === 0 ||
+    receivedBuffer.length !== expectedBuffer.length
+  ) {
+    return false;
+  }
+
+  return timingSafeEqual(receivedBuffer, expectedBuffer);
 }
 
-function valueColumns(value: unknown) {
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return {
-      numericValue: value,
-      stringValue: null,
-      booleanValue: null,
-    };
+function parseDeviceTimestamp(
+  value: unknown,
+  fallback: Date,
+): Date {
+  if (value === undefined || value === null || value === "") {
+    return fallback;
   }
 
-  if (typeof value === "boolean") {
-    return {
-      numericValue: null,
-      stringValue: null,
-      booleanValue: value,
-    };
+  if (typeof value !== "string") {
+    throw new Error("INVALID_DEVICE_TIMESTAMP");
   }
 
-  if (typeof value === "string") {
-    return {
-      numericValue: null,
-      stringValue: value,
-      booleanValue: null,
-    };
+  const parsed = new Date(value);
+
+  if (Number.isNaN(parsed.getTime())) {
+    throw new Error("INVALID_DEVICE_TIMESTAMP");
   }
 
-  return null;
+  return parsed;
+}
+
+function normalizeValue(
+  value: unknown,
+  dataType: string,
+): NormalizedValue | null {
+  if (
+    value === null ||
+    value === undefined ||
+    Array.isArray(value) ||
+    isObject(value)
+  ) {
+    return null;
+  }
+
+  switch (dataType.toLowerCase()) {
+    case "number":
+    case "float":
+    case "double": {
+      if (
+        typeof value !== "number" ||
+        !Number.isFinite(value)
+      ) {
+        return null;
+      }
+
+      return {
+        numericValue: value,
+        stringValue: null,
+        booleanValue: null,
+      };
+    }
+
+    case "integer": {
+      if (
+        typeof value !== "number" ||
+        !Number.isSafeInteger(value)
+      ) {
+        return null;
+      }
+
+      return {
+        numericValue: value,
+        stringValue: null,
+        booleanValue: null,
+      };
+    }
+
+    case "boolean": {
+      if (typeof value !== "boolean") {
+        return null;
+      }
+
+      return {
+        numericValue: null,
+        stringValue: null,
+        booleanValue: value,
+      };
+    }
+
+    case "string": {
+      if (typeof value !== "string") {
+        return null;
+      }
+
+      return {
+        numericValue: null,
+        stringValue: value,
+        booleanValue: null,
+      };
+    }
+
+    default:
+      return null;
+  }
+}
+
+function getSafePayload(payload: PushPayload): JsonValue {
+  return {
+    device: toJsonValue(payload.device ?? {}),
+    connection: toJsonValue(payload.connection ?? {}),
+    timestamp: toJsonValue(payload.timestamp ?? {}),
+    metadata: toJsonValue(payload.metadata ?? {}),
+    data: toJsonValue(payload.data ?? {}),
+  };
 }
 
 export async function POST(request: NextRequest) {
   try {
-    // 1. Ambil API Key.
+    // 1. AUTHENTICATION HEADER
     const apiKey = getApiKey(request);
 
     if (!apiKey) {
-      return errorResponse("API Key tidak ditemukan.", 401);
+      return response("API Key tidak ditemukan.", 401);
     }
 
-    // 2. Validasi payload.
-    let payload: unknown;
+    // 2. READ AND VALIDATE JSON
+    let rawPayload: unknown;
 
     try {
-      payload = await request.json();
+      rawPayload = await request.json();
     } catch {
-      return errorResponse("Payload JSON tidak valid.", 400);
+      return response("Format JSON tidak valid.", 400);
     }
 
-    if (!isObject(payload) || !isObject(payload.data)) {
-      return errorResponse("Payload harus memiliki object data.", 400);
+    if (!isObject(rawPayload)) {
+      return response("Payload harus berupa objek JSON.", 400);
+    }
+
+    const payload = rawPayload as PushPayload;
+
+    if (!isObject(payload.device)) {
+      return response("Objek device wajib diberikan.", 400);
+    }
+
+    if (!isObject(payload.connection)) {
+      return response("Objek connection wajib diberikan.", 400);
+    }
+
+    if (!isObject(payload.data)) {
+      return response("Objek data wajib diberikan.", 400);
+    }
+
+    const deviceKey = payload.device.deviceKey;
+
+    if (
+      typeof deviceKey !== "string" ||
+      deviceKey.trim().length === 0
+    ) {
+      return response("Device Key wajib diberikan.", 400);
+    }
+
+    if (payload.connection.protocol !== "http_push") {
+      return response(
+        "Protocol harus bernilai http_push.",
+        400,
+      );
     }
 
     const data = payload.data;
+    const dataKeys = Object.keys(data);
 
-    if (Object.keys(data).length === 0) {
-      return errorResponse("Data telemetry kosong.", 400);
+    if (dataKeys.length === 0) {
+      return response("Objek data tidak boleh kosong.", 400);
     }
 
-    // 3. Cari koneksi REST Push aktif.
-    const connections = await db.orm.public.DeviceConnections
+    if (dataKeys.length > 500) {
+      return response(
+        "Jumlah parameter dalam satu payload melebihi batas.",
+        413,
+      );
+    }
+
+    // 3. FIND DEVICE
+    const device = await db.orm.public.Devices
       .where({
+        deviceKey: deviceKey.trim(),
+      })
+      .select(
+        "id",
+        "deviceKey",
+        "name",
+        "status",
+      )
+      .first();
+
+    if (!device) {
+      return response("Device tidak ditemukan.", 404);
+    }
+
+    // 4. FIND ACTIVE REST PUSH CONNECTION
+    const connection = await db.orm.public.DeviceConnections
+      .where({
+        deviceId: device.id,
         protocol: "http_push",
         enabled: true,
         deletedAt: null,
@@ -105,224 +321,316 @@ export async function POST(request: NextRequest) {
       .select(
         "id",
         "deviceId",
+        "protocol",
+        "enabled",
         "connectionStatus",
-        "lastConnectedAt"
+        "retryCount",
       )
-      .all();
+      .first();
 
-    let matchedConnection: any = null;
-
-    // 4. Validasi API Key dari secret terenkripsi.
-    for (const connection of connections) {
-      const secrets = await db.orm.public.ConnectionSecrets
-        .where({
-          connectionId: connection.id,
-          secretType: "rest_push_api_key",
-        })
-        .select(
-          "ciphertext",
-          "nonce",
-          "authenticationTag",
-          "keyVersion"
-        )
-        .all();
-
-      for (const secret of secrets) {
-        try {
-          const decrypted = decryptConnectionSecret({
-            ciphertext: secret.ciphertext,
-            nonce: secret.nonce,
-            authenticationTag: secret.authenticationTag,
-            keyVersion: secret.keyVersion,
-          });
-
-          if (compareKeys(decrypted, apiKey)) {
-            matchedConnection = connection;
-            break;
-          }
-        } catch {
-          continue;
-        }
-      }
-
-      if (matchedConnection) break;
+    if (!connection) {
+      return response(
+        "Koneksi REST Push aktif tidak ditemukan.",
+        404,
+      );
     }
 
-    if (!matchedConnection) {
-      return errorResponse("API Key tidak valid.", 401);
-    }
-
-    const connectionId = matchedConnection.id;
-    const deviceId = matchedConnection.deviceId;
-
-    // 5. Validasi timestamp.
-    const recordedAt = payload.timestamp
-      ? new Date(payload.timestamp as string | number)
-      : new Date();
-
-    if (Number.isNaN(recordedAt.getTime())) {
-      return errorResponse("Timestamp tidak valid.", 400);
-    }
-
-    // 6. Ambil mapping parameter koneksi.
-    const sources = await db.orm.public.DeviceParameterSources
+    // 5. FIND ENCRYPTED API KEY
+    const secret = await db.orm.public.ConnectionSecrets
       .where({
-        connectionId,
-        enabled: true,
+        connectionId: connection.id,
+        secretType: "rest_push_api_key",
+      })
+      .select(
+        "ciphertext",
+        "nonce",
+        "authenticationTag",
+        "keyVersion",
+      )
+      .first();
+
+    if (!secret) {
+      return response(
+        "API Key untuk koneksi ini belum dikonfigurasi.",
+        401,
+      );
+    }
+
+    // 6. DECRYPT AND VERIFY API KEY
+    let storedApiKey: string;
+
+    try {
+      storedApiKey = decryptConnectionSecret(
+        secret as EncryptedSecret,
+      );
+    } catch {
+      console.error(
+        "[REST_PUSH] Failed to decrypt connection secret.",
+      );
+
+      return response(
+        "Autentikasi koneksi gagal.",
+        500,
+      );
+    }
+
+    if (!safeCompare(apiKey, storedApiKey)) {
+      return response("API Key tidak valid.", 401);
+    }
+
+    // 7. DEVICE TIMESTAMP AND SERVER RECEIVE TIMESTAMP
+    const receivedAt = new Date();
+
+    let recordedAt: Date;
+
+    try {
+      recordedAt = parseDeviceTimestamp(
+        payload.timestamp?.device,
+        receivedAt,
+      );
+    } catch {
+      return response(
+        "Format timestamp.device tidak valid.",
+        400,
+      );
+    }
+
+    // 8. FIND ENABLED PARAMETER SOURCES
+    const sourceRows = await db.orm.public.DeviceParameterSources
+      .where({
+        connectionId: connection.id,
         sourceType: "http_push",
+        enabled: true,
       })
       .select(
         "id",
         "parameterId",
-        "externalKey"
+        "externalKey",
+        "priority",
+        "isPrimary",
       )
       .all();
 
-    // 7. Simpan payload mentah.
-    await db.orm.public.TelemetryRaw.create({
-      deviceId,
-      connectionId,
-      sourceId: null,
-      receivedAt: new Date(),
-      payload: payload as any,
-      payloadFormat: "json",
-    });
+    const sources = sourceRows ?? [];
 
-    let savedCount = 0;
-    let skippedCount = 0;
-
-    // 8. Proses setiap mapping parameter.
-    for (const source of sources) {
-      if (
-        !Object.prototype.hasOwnProperty.call(
-          data,
-          source.externalKey
-        )
-      ) {
-        continue;
-      }
-
-      const columns = valueColumns(data[source.externalKey]);
-
-      if (!columns) {
-        skippedCount++;
-        continue;
-      }
-
-      // Pastikan parameter masih aktif dan milik device.
-      const parameter = await db.orm.public.DeviceParameters
-        .where({
-          id: source.parameterId,
-          deviceId,
-          enabled: true,
-        })
-        .select("id")
-        .all();
-
-      if (parameter.length === 0) {
-        skippedCount++;
-        continue;
-      }
-
-      // Simpan histori telemetry.
-      await db.orm.public.DeviceTelemetry.create({
-        deviceId,
-        parameterId: source.parameterId,
-        connectionId,
-        sourceId: source.id,
-        recordedAt,
-        ...columns,
-        quality: "good",
-      });
-
-      // Perbarui nilai terakhir parameter.
-      const existingState = await db.orm.public.DeviceParameterStates
-        .where({
-          parameterId: source.parameterId,
-        })
-        .select("id")
-        .all();
-
-      if (existingState.length > 0) {
-        await db.orm.public.DeviceParameterStates
-          .where({
-            parameterId: source.parameterId,
-          })
-          .update({
-            ...columns,
-            quality: "good",
-            recordedAt,
-            updatedAt: new Date(),
-          });
-      } else {
-        await db.orm.public.DeviceParameterStates.create({
-          deviceId,
-          parameterId: source.parameterId,
-          ...columns,
-          quality: "good",
-          recordedAt,
-        });
-      }
-
-      savedCount++;
-    }
-
-    if (savedCount === 0) {
-      return errorResponse(
-        "Tidak ada parameter telemetry yang berhasil dipetakan.",
-        422
+    if (sources.length === 0) {
+      return response(
+        "Mapping parameter REST Push belum tersedia.",
+        409,
       );
     }
 
-    // 9. Perbarui status koneksi.
-    const previousStatus = matchedConnection.connectionStatus;
-    const now = new Date();
+    // 9. FIND DEVICE PARAMETERS
+    const parameterRows = await db.orm.public.DeviceParameters
+      .where({
+        deviceId: device.id,
+        enabled: true,
+      })
+      .select(
+        "id",
+        "code",
+        "name",
+        "dataType",
+      )
+      .all();
 
-    await db.orm.public.DeviceConnections
-      .where({ id: connectionId })
-      .update({
-        connectionStatus: "online",
-        lastSeenAt: now,
-        lastConnectedAt:
-          previousStatus === "online"
-            ? matchedConnection.lastConnectedAt
-            : now,
-        lastError: null,
-        retryCount: 0,
-      } as any);
+    const parameters = parameterRows ?? [];
 
-    // 10. Catat event hanya ketika status berubah.
-    if (previousStatus !== "online") {
-      await db.orm.public.ConnectionEvents.create({
-        connectionId,
-        eventType: "connected",
-        status: "online",
-        message: "REST Push connection established.",
-        details: {
-          protocol: "http_push",
-          savedParameters: savedCount,
-        },
+    const parameterById = new Map(
+      parameters.map((parameter) => [
+        parameter.id,
+        parameter,
+      ]),
+    );
+
+    // 10. BUILD VALID TELEMETRY READINGS
+    const readings: Array<{
+      sourceId: string;
+      parameterId: string;
+      externalKey: string;
+      numericValue: number | null;
+      stringValue: string | null;
+      booleanValue: boolean | null;
+    }> = [];
+
+    let skippedCount = 0;
+
+    for (const source of sources) {
+      const parameter = parameterById.get(
+        source.parameterId,
+      );
+
+      if (!parameter) {
+        skippedCount++;
+        continue;
+      }
+
+      const externalKey = source.externalKey;
+
+      if (!Object.prototype.hasOwnProperty.call(data, externalKey)) {
+        continue;
+      }
+
+      const normalized = normalizeValue(
+        data[externalKey],
+        parameter.dataType,
+      );
+
+      if (!normalized) {
+        skippedCount++;
+        continue;
+      }
+
+      readings.push({
+        sourceId: source.id,
+        parameterId: parameter.id,
+        externalKey,
+        ...normalized,
       });
     }
 
-    return NextResponse.json({
-      success: true,
-      message: "Telemetry berhasil diterima.",
-      deviceId,
-      connectionId,
-      receivedAt: now.toISOString(),
-      savedParameters: savedCount,
-      skippedParameters: skippedCount,
-    });
-  } catch (error) {
-    console.error("[REST PUSH INGEST]", error);
+    if (readings.length === 0) {
+      return response(
+        "Tidak ada nilai telemetry valid yang cocok dengan mapping parameter.",
+        422,
+        {
+          receivedAt: receivedAt.toISOString(),
+          skipped: skippedCount,
+        },
+      );
+    }
 
-    return NextResponse.json(
+    // 11. PREPARE RAW PAYLOAD
+    const safePayload = getSafePayload(payload);
+
+    // 12. SAVE TELEMETRY AND CONNECTION STATUS
+    const result = await db.transaction(async (tx) => {
+      await tx.orm.public.TelemetryRaw.create({
+        deviceId: device.id,
+        connectionId: connection.id,
+        sourceId: null,
+        receivedAt,
+        payload: safePayload,
+        payloadFormat: "json",
+      });
+
+      let savedCount = 0;
+
+      for (const reading of readings) {
+        await tx.orm.public.DeviceTelemetry.create({
+          deviceId: device.id,
+          parameterId: reading.parameterId,
+          connectionId: connection.id,
+          sourceId: reading.sourceId,
+          recordedAt,
+          numericValue: reading.numericValue,
+          stringValue: reading.stringValue,
+          booleanValue: reading.booleanValue,
+          quality: "good",
+        });
+
+        // Update latest parameter state.
+        const existingState =
+          await tx.orm.public.DeviceParameterStates
+            .where({
+              parameterId: reading.parameterId,
+            })
+            .select("id")
+            .first();
+
+        if (existingState) {
+          await tx.orm.public.DeviceParameterStates
+            .where({
+              id: existingState.id,
+            })
+            .update({
+              deviceId: device.id,
+              numericValue: reading.numericValue,
+              stringValue: reading.stringValue,
+              booleanValue: reading.booleanValue,
+              quality: "good",
+              recordedAt,
+            });
+        } else {
+          await tx.orm.public.DeviceParameterStates.create({
+            deviceId: device.id,
+            parameterId: reading.parameterId,
+            numericValue: reading.numericValue,
+            stringValue: reading.stringValue,
+            booleanValue: reading.booleanValue,
+            quality: "good",
+            recordedAt,
+          });
+        }
+
+        savedCount++;
+      }
+
+      // Update connection status and last-seen information.
+      await tx.orm.public.DeviceConnections
+        .where({
+          id: connection.id,
+        })
+        .update({
+          connectionStatus: "connected",
+          lastConnectedAt: receivedAt,
+          lastSeenAt: receivedAt,
+          lastAttemptAt: receivedAt,
+          lastError: null,
+          retryCount: 0,
+        });
+
+      // Update device status.
+      await tx.orm.public.Devices
+        .where({
+          id: device.id,
+        })
+        .update({
+          status: "online",
+        });
+
+      // Record a connection event when transitioning to connected.
+      if (connection.connectionStatus !== "connected") {
+        await tx.orm.public.ConnectionEvents.create({
+          connectionId: connection.id,
+          eventType: "connected",
+          status: "connected",
+          message: "REST Push telemetry received successfully.",
+          details: {
+            source: "rest_push",
+            savedCount,
+            skippedCount,
+            receivedAt: receivedAt.toISOString(),
+          },
+        });
+      }
+
+      return {
+        savedCount,
+      };
+    });
+
+    // 13. SUCCESS RESPONSE
+    return response(
+      "Telemetry berhasil diterima.",
+      200,
       {
-        success: false,
-        message: "Gagal memproses REST Push.",
+        data: {
+          deviceKey: device.deviceKey,
+          protocol: "http_push",
+          receivedAt: receivedAt.toISOString(),
+          deviceTimestamp: recordedAt.toISOString(),
+          saved: result.savedCount,
+          skipped: skippedCount,
+        },
       },
-      { status: 500 }
+    );
+  } catch (error) {
+    console.error("[REST_PUSH_INGEST]", error);
+
+    return response(
+      "Terjadi kesalahan saat memproses telemetry.",
+      500,
     );
   }
 }

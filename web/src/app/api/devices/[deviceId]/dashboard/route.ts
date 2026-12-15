@@ -77,6 +77,7 @@ export async function GET(
         parameters: mappedParameters,
         connection: connection
           ? {
+              protocol: connection.protocol,
               status: connection.connectionStatus,
               lastConnectedAt: connection.lastConnectedAt,
               lastAttemptAt: connection.lastAttemptAt,

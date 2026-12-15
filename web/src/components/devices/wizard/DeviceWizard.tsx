@@ -3,6 +3,7 @@
 
 import {
   buildDiscoveredParameters,
+  buildDiscoveredFieldMappings,
   getValidSelectedDiscoveryFields,
 } from "./protocols/rest-pull/mapping";
 import { requestRestPullEndpointTest } from "./protocols/rest-pull/test-endpoint";
@@ -18,6 +19,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { DiscoveryResult } from "@/lib/rest-pull/api-discovery";
+import type { RestPullFieldMapping } from "./protocols/rest-pull/mapping";
 import {
   ArrowLeft,
   ArrowRight,
@@ -64,6 +66,9 @@ type Endpoint = {
   enabled: boolean;
   responseFormat: string;
   responsePath: string;
+  dataCategory: "telemetry" | "device_info" | "operational" | "events";
+  isRequired: boolean;
+  historyEnabled: boolean;
 };
 
 type Parameter = {
@@ -116,6 +121,9 @@ const initialEndpoint: Endpoint = {
   enabled: true,
   responseFormat: "json",
   responsePath: "",
+  dataCategory: "telemetry",
+  isRequired: true,
+  historyEnabled: false,
 };
 
 const initialParameter: Parameter = {
@@ -332,6 +340,10 @@ export default function NewDevicePage() {
   const [selectedDiscoveryFields, setSelectedDiscoveryFields] =
     useState<Record<string, string[]>>({});
 
+  const [fieldMappings, setFieldMappings] = useState<
+    Record<string, RestPullFieldMapping[]>
+  >({});
+
   const [endpointResponses, setEndpointResponses] = useState<Record<string, unknown>>({});
   const [endpointTestResults, setEndpointTestResults] = useState<
     Record<string, { success: boolean; message: string }>
@@ -459,9 +471,39 @@ export default function NewDevicePage() {
     key: keyof Endpoint,
     value: string | number | boolean
   ) {
+    const previousEndpointName = endpoints[index]?.name;
+    if (key === "name" && previousEndpointName && typeof value === "string" && value !== previousEndpointName) {
+      setFieldMappings((current) => {
+        if (!current[previousEndpointName]) return current;
+        const next = { ...current, [value]: current[previousEndpointName] };
+        delete next[previousEndpointName];
+        return next;
+      });
+    }
+
+    if (key === "dataCategory" && value !== "telemetry") {
+      const endpointName = endpoints[index]?.name;
+
+      if (endpointName) {
+        setParameters((current) =>
+          current.filter(
+            (parameter) => parameter.endpointName !== endpointName
+          )
+        );
+      }
+    }
+
+    const updates: Partial<Endpoint> = {
+      [key]: value,
+    } as Partial<Endpoint>;
+
+    if (key === "dataCategory" && value === "telemetry") {
+      updates.historyEnabled = false;
+    }
+
     setEndpoints((current) =>
       current.map((item, i) =>
-        i === index ? { ...item, [key]: value } : item
+        i === index ? { ...item, ...updates } : item
       )
     );
     invalidateRestPullTests();
@@ -476,7 +518,15 @@ export default function NewDevicePage() {
   }
 
   function removeEndpoint(index: number) {
+    const endpointName = endpoints[index]?.name;
     setEndpoints((current) => current.filter((_, i) => i !== index));
+    if (endpointName) {
+      setFieldMappings((current) => {
+        const next = { ...current };
+        delete next[endpointName];
+        return next;
+      });
+    }
     invalidateRestPullTests();
   }
 
@@ -606,6 +656,20 @@ export default function NewDevicePage() {
     }));
   }
 
+  function updateEndpointFieldMapping(
+    endpointName: string,
+    index: number,
+    key: "fieldKey" | "fieldName" | "jsonPath",
+    value: string,
+  ) {
+    setFieldMappings((current) => ({
+      ...current,
+      [endpointName]: (current[endpointName] ?? []).map((mapping, i) =>
+        i === index ? { ...mapping, [key]: value } : mapping
+      ),
+    }));
+  }
+
   function applyDiscoveredFields(endpointName: string) {
     if (protocol !== "rest") return;
 
@@ -623,14 +687,26 @@ export default function NewDevicePage() {
       return;
     }
 
-    setParameters((current) =>
-      buildDiscoveredParameters(
-        discovery.fields,
-        selectedIds,
-        endpointName,
-        current
-      )
-    );
+    const endpoint = endpoints.find((item) => item.name === endpointName);
+    if (endpoint?.dataCategory === "telemetry") {
+      setParameters((current) =>
+        buildDiscoveredParameters(
+          discovery.fields,
+          selectedIds,
+          endpointName,
+          current
+        )
+      );
+    } else {
+      setFieldMappings((current) => ({
+        ...current,
+        [endpointName]: buildDiscoveredFieldMappings(
+          discovery.fields,
+          selectedIds,
+          current[endpointName] ?? []
+        ),
+      }));
+    }
 
     setSelectedDiscoveryFields((current) => ({
       ...current,
@@ -952,6 +1028,7 @@ export default function NewDevicePage() {
           ...endpoint,
           requestHeaders: {},
           queryParameters: {},
+          fieldMappings: fieldMappings[endpoint.name] ?? [],
         })),
       },
       parameters: parameters.map((parameter) => ({
@@ -1501,6 +1578,47 @@ export default function NewDevicePage() {
                           updateEndpoint(index, "responsePath", v)
                         }
                       />
+                      <SelectField
+                        label="Data Category"
+                        value={endpoint.dataCategory}
+                        onChange={(v) =>
+                          updateEndpoint(index, "dataCategory", v)
+                        }
+                        options={[
+                          { label: "Telemetry", value: "telemetry" },
+                          { label: "Device Information", value: "device_info" },
+                          { label: "Operational Data", value: "operational" },
+                          { label: "Events", value: "events" },
+                        ]}
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap gap-5">
+                      <label className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={endpoint.isRequired}
+                          onChange={(e) =>
+                            updateEndpoint(index, "isRequired", e.target.checked)
+                          }
+                        />
+                        Required endpoint
+                      </label>
+
+                      {(endpoint.dataCategory === "device_info" ||
+                        endpoint.dataCategory === "operational" ||
+                        endpoint.dataCategory === "events") && (
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={endpoint.historyEnabled}
+                            onChange={(e) =>
+                              updateEndpoint(index, "historyEnabled", e.target.checked)
+                            }
+                          />
+                          Store History
+                        </label>
+                      )}
                     </div>
 
                     <label className="flex items-center gap-2 text-sm">
@@ -1854,7 +1972,7 @@ export default function NewDevicePage() {
             <div>
               <h2 className="text-lg font-semibold">Data Mapping</h2>
               <p className="text-sm text-slate-500">
-                Daftarkan parameter telemetry dan sumber datanya.
+                Petakan field dari setiap endpoint sesuai kategori datanya.
               </p>
             </div>
 
@@ -1866,7 +1984,9 @@ export default function NewDevicePage() {
                     Periksa JSON Response dan pilih field untuk dipetakan.
                   </p>
                 </div>
-                {endpoints.filter((endpoint) => endpoint.enabled).map((endpoint) => (
+                {endpoints
+                  .filter((endpoint) => endpoint.enabled)
+                  .map((endpoint) => (
                   <RestPullDiscoveryPanel
                     key={endpoint.name}
                     endpointName={endpoint.name}
@@ -1885,6 +2005,48 @@ export default function NewDevicePage() {
                     onApply={() => applyDiscoveredFields(endpoint.name)}
                   />
                 ))}
+              </div>
+            )}
+
+            {protocol === "rest" && endpoints.some((endpoint) => endpoint.enabled && endpoint.dataCategory !== "telemetry") && (
+              <div className="space-y-4 border-t border-slate-200 pt-5 dark:border-slate-700">
+                <h3 className="font-semibold">Mapping Non-Telemetry</h3>
+                {endpoints.filter((endpoint) => endpoint.enabled && endpoint.dataCategory !== "telemetry").map((endpoint) => {
+                  const mappings = fieldMappings[endpoint.name] ?? [];
+                  const categoryLabel = {
+                    device_info: "Device Information",
+                    operational: "Operational",
+                    events: "Events",
+                    telemetry: "Telemetry",
+                  }[endpoint.dataCategory];
+                  return (
+                    <section key={endpoint.name} className="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h4 className="font-semibold">{endpoint.name}</h4>
+                          <p className="text-xs text-slate-500">{categoryLabel} · {mappings.length} field dipetakan</p>
+                        </div>
+                      </div>
+                      {mappings.length === 0 ? (
+                        <p className="text-sm text-slate-500">Belum ada field. Pilih field dari JSON Response di atas.</p>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-sm">
+                            <thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">Target Field</th><th className="py-2 pr-3">Source Field</th><th className="py-2 pr-3">Type</th><th className="py-2">JSONPath</th></tr></thead>
+                            <tbody>{mappings.map((mapping, index) => (
+                              <tr key={`${mapping.fieldKey}-${index}`} className="border-b last:border-0">
+                                <td className="py-2 pr-3"><input className={inputClass} value={mapping.fieldKey} onChange={(event) => updateEndpointFieldMapping(endpoint.name, index, "fieldKey", event.target.value)} /></td>
+                                <td className="py-2 pr-3"><input className={inputClass} value={mapping.fieldName} onChange={(event) => updateEndpointFieldMapping(endpoint.name, index, "fieldName", event.target.value)} /></td>
+                                <td className="py-2 pr-3">{mapping.dataType}</td>
+                                <td className="py-2"><input className={`${inputClass} font-mono text-xs`} value={mapping.jsonPath} onChange={(event) => updateEndpointFieldMapping(endpoint.name, index, "jsonPath", event.target.value)} /></td>
+                              </tr>
+                            ))}</tbody>
+                          </table>
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
               </div>
             )}
 

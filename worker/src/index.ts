@@ -28,7 +28,7 @@ const engine = new CommunicationEngine(
   registry,
 );
 
-const REFRESH_INTERVAL_MS = 30000;
+const REFRESH_INTERVAL_MS = 5000;
 
 let stopping = false;
 let refreshRunning = false;
@@ -41,19 +41,21 @@ async function refreshDevices(): Promise<void> {
   try {
     const devices = await loader.load();
 
-    for (const device of devices) {
+    const supportedDevices = devices.filter((device) => {
       if (device.protocol !== "rest") {
         console.warn(
           `[Worker] Unsupported adapter: ${device.protocol}`,
         );
-        continue;
+        return false;
       }
 
-      await engine.startDevice(device);
-    }
+      return true;
+    });
+
+    await engine.syncDevices(supportedDevices);
 
     console.info(
-      `[Worker] Configuration loaded: ${devices.length} connection(s)`,
+      `[Worker] Configuration synchronized: ${supportedDevices.length} connection(s)`,
     );
   } catch (error) {
     console.error(

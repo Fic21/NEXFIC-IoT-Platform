@@ -22,6 +22,7 @@ export default function RestPushApiKey({ deviceId }: Props) {
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -109,70 +110,59 @@ export default function RestPushApiKey({ deviceId }: Props) {
   if (!apiKey) return null;
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-          <KeyRound size={20} />
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setExpanded((value) => !value)}
+        title="REST Push API Key"
+        aria-label="REST Push API Key"
+        aria-expanded={expanded}
+        className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition ${
+          expanded ? "bg-blue-50 text-blue-600" : "text-slate-500 hover:bg-blue-50 hover:text-blue-600"
+        }`}
+      >
+        <KeyRound size={16} />
+      </button>
+
+      {expanded && (
+        <div className="absolute right-0 top-full z-50 mt-2 w-[min(340px,calc(100vw-110px))] rounded-lg border border-slate-200 bg-white p-4 shadow-xl">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-slate-800">REST Push API Key</h3>
+            <button type="button" onClick={() => setExpanded(false)} className="text-xs text-slate-400 hover:text-slate-700">Tutup</button>
+          </div>
+
+          {loading ? (
+            <div className="flex items-center gap-2 py-3 text-xs text-slate-500">
+              <RefreshCw size={14} className="animate-spin" /> Memuat API Key...
+            </div>
+          ) : error ? (
+            <div className="flex items-start gap-2 text-xs text-rose-600">
+              <AlertCircle size={15} className="shrink-0" /> {error}
+            </div>
+          ) : apiKey ? (
+            <>
+              <label className="mb-1.5 block text-xs font-medium text-slate-600">API Key</label>
+              <div className="flex gap-1.5">
+                <input
+                  type={visible ? "text" : "password"}
+                  readOnly
+                  value={apiKey}
+                  className="min-w-0 flex-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-2 font-mono text-xs"
+                />
+                <button type="button" onClick={() => setVisible((value) => !value)} title={visible ? "Sembunyikan" : "Tampilkan"} className="rounded-md border border-slate-200 px-2 text-slate-500 hover:bg-slate-50">
+                  {visible ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+                <button type="button" onClick={() => void copyApiKey()} title="Salin API Key" className="rounded-md bg-blue-600 px-2 text-white hover:bg-blue-700">
+                  {copied ? <Check size={15} /> : <Copy size={15} />}
+                </button>
+              </div>
+              <p className="mt-3 text-[11px] text-slate-500">Ingest Endpoint</p>
+              <code className="mt-1 block break-all rounded bg-slate-50 p-2 text-[11px] text-blue-700">/api/rest-push/ingest</code>
+              <p className="mt-2 text-[10px] text-amber-700">Jangan bagikan API Key kepada pihak lain.</p>
+            </>
+          ) : null}
         </div>
-
-        <div>
-          <h3 className="font-bold text-slate-900">
-            REST Push API Key
-          </h3>
-          <p className="text-xs text-slate-500">
-            Kredensial autentikasi perangkat ESP32.
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-5">
-        <label className="mb-2 block text-sm font-medium text-slate-700">
-          API Key
-        </label>
-
-        <div className="flex gap-2">
-          <input
-            type={visible ? "text" : "password"}
-            readOnly
-            value={apiKey}
-            className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 font-mono text-sm text-slate-800"
-          />
-
-          <button
-            type="button"
-            onClick={() => setVisible((value) => !value)}
-            className="rounded-lg border border-slate-300 px-3 text-slate-600 hover:bg-slate-50"
-            title={visible ? "Sembunyikan API Key" : "Tampilkan API Key"}
-          >
-            {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void copyApiKey()}
-            className="flex items-center gap-2 rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white hover:bg-indigo-700"
-          >
-            {copied ? <Check size={17} /> : <Copy size={17} />}
-            <span className="hidden sm:inline">
-              {copied ? "Copied" : "Copy"}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
-        <p className="font-medium text-slate-800">
-          Ingest Endpoint
-        </p>
-        <code className="mt-1 block break-all text-indigo-700">
-          /api/rest-push/ingest
-        </code>
-      </div>
-
-      <p className="mt-3 text-xs text-amber-700">
-        Jangan bagikan API Key kepada orang lain. Gunakan hanya pada
-        perangkat atau gateway yang berwenang.
-      </p>
-    </section>
+      )}
+    </div>
   );
 }

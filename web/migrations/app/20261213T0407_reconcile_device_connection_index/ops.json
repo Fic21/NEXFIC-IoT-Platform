@@ -1,0 +1,250 @@
+[
+  {
+    "id": "column.public.device_connections.heartbeat_interval_ms",
+    "label": "Add column \"heartbeat_interval_ms\" to \"device_connections\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "heartbeat_interval_ms",
+        "table": "device_connections"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"heartbeat_interval_ms\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "device_connections",
+          "heartbeat_interval_ms"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"heartbeat_interval_ms\" on \"device_connections\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"heartbeat_interval_ms\"",
+        "sql": "ALTER TABLE \"public\".\"device_connections\" ADD COLUMN \"heartbeat_interval_ms\" int4 DEFAULT 10000 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"heartbeat_interval_ms\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "device_connections",
+          "heartbeat_interval_ms"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"heartbeat_interval_ms\" on \"device_connections\""
+        }
+      },
+      {
+        "description": "verify column \"heartbeat_interval_ms\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "device_connections",
+          "heartbeat_interval_ms",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"heartbeat_interval_ms\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "device_connections",
+          "heartbeat_interval_ms",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.device_connections.last_seen_at",
+    "label": "Add column \"last_seen_at\" to \"device_connections\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "last_seen_at",
+        "table": "device_connections"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"last_seen_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "device_connections",
+          "last_seen_at"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"last_seen_at\" on \"device_connections\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"last_seen_at\"",
+        "sql": "ALTER TABLE \"public\".\"device_connections\" ADD COLUMN \"last_seen_at\" timestamptz(6)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"last_seen_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "device_connections",
+          "last_seen_at"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"last_seen_at\" on \"device_connections\""
+        }
+      },
+      {
+        "description": "verify column \"last_seen_at\" has type \"timestamp(6) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "device_connections",
+          "last_seen_at",
+          "timestamp(6) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.device_connections.offline_timeout_ms",
+    "label": "Add column \"offline_timeout_ms\" to \"device_connections\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "offline_timeout_ms",
+        "table": "device_connections"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"offline_timeout_ms\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "device_connections",
+          "offline_timeout_ms"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"offline_timeout_ms\" on \"device_connections\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"offline_timeout_ms\"",
+        "sql": "ALTER TABLE \"public\".\"device_connections\" ADD COLUMN \"offline_timeout_ms\" int4 DEFAULT 30000 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"offline_timeout_ms\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "device_connections",
+          "offline_timeout_ms"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"offline_timeout_ms\" on \"device_connections\""
+        }
+      },
+      {
+        "description": "verify column \"offline_timeout_ms\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "device_connections",
+          "offline_timeout_ms",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"offline_timeout_ms\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "device_connections",
+          "offline_timeout_ms",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.device_connections.device_connections_last_seen_idx_09dbcba3",
+    "label": "Create index \"device_connections_last_seen_idx_09dbcba3\" on \"device_connections\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "device_connections_last_seen_idx_09dbcba3",
+        "table": "device_connections"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"device_connections_last_seen_idx_09dbcba3\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"device_connections_last_seen_idx_09dbcba3\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"device_connections_last_seen_idx_09dbcba3\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"device_connections_last_seen_idx_09dbcba3\"",
+        "sql": "CREATE INDEX \"device_connections_last_seen_idx_09dbcba3\" ON \"public\".\"device_connections\" (\"last_seen_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"device_connections_last_seen_idx_09dbcba3\" exists on \"device_connections\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"device_connections_last_seen_idx_09dbcba3\"",
+          "i",
+          "I",
+          "\"public\".\"device_connections\"",
+          "btree",
+          "[\"last_seen_at\"]"
+        ]
+      }
+    ]
+  }
+]

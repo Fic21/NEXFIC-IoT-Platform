@@ -1,3 +1,29 @@
+
+export type EndpointCategory =
+  | "telemetry"
+  | "device_info"
+  | "operational"
+  | "events";
+
+export type EndpointFieldMapping = {
+  fieldKey: string;
+  fieldName: string;
+  dataType: "number" | "string" | "boolean";
+  externalKey: string;
+  jsonPath: string;
+  priority: number;
+  enabled: boolean;
+};
+
+export type EndpointEvent = {
+  id: string;
+  eventType: string | null;
+  severity: string | null;
+  payload: unknown;
+  occurredAt: string | null;
+  receivedAt: string;
+};
+
 export type MonitoringEndpoint = {
   connectionId: string;
   endpointId: string;
@@ -6,6 +32,11 @@ export type MonitoringEndpoint = {
   path: string;
   pollingIntervalMs: number;
   parameterIds: string[];
+  dataCategory: EndpointCategory;
+  fieldMappings: EndpointFieldMapping[];
+  payload: unknown | null;
+  collectedAt: string | null;
+  events: EndpointEvent[];
 };
 
 export type DeviceParameter = {
@@ -50,6 +81,7 @@ export type DashboardResponse = {
     device: MonitoringDevice;
     parameters: MonitoringParameter[];
     connection: {
+      protocol: string;
       status: string;
       lastConnectedAt: string | null;
       lastAttemptAt: string | null;
