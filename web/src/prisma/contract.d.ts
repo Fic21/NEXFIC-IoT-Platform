@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'862b05a9b6d6e500dc24340d685f0b9d899b17a5cb7121694b840dba10b8a821'>;
+  StorageHashBase<'eef9aa2ede669cbacbc97e2d26e57f8ebf8f826ed3b5cfca8ba78809b2c67990'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -460,6 +460,7 @@ export namespace Models {
     parameterSources: public_DeviceParameterSources[];
     rawTelemetry: public_TelemetryRaw[];
     restConfiguration: public_RestApiConfigurations | null;
+    restPushConfiguration: public_RestPushConfigurations | null;
     secrets: public_ConnectionSecrets[];
     telemetry: public_DeviceTelemetry[];
     readonly [RelationKeys]?:
@@ -471,6 +472,7 @@ export namespace Models {
       | 'parameterSources'
       | 'rawTelemetry'
       | 'restConfiguration'
+      | 'restPushConfiguration'
       | 'secrets'
       | 'telemetry';
   };
@@ -517,6 +519,7 @@ export namespace Models {
   export type public_DeviceParameters = {
     code: FieldOutputTypes['public']['DeviceParameters']['code'];
     createdAt: FieldOutputTypes['public']['DeviceParameters']['createdAt'];
+    dataCategory: FieldOutputTypes['public']['DeviceParameters']['dataCategory'];
     dataType: FieldOutputTypes['public']['DeviceParameters']['dataType'];
     description: FieldOutputTypes['public']['DeviceParameters']['description'];
     deviceId: FieldOutputTypes['public']['DeviceParameters']['deviceId'];
@@ -769,6 +772,17 @@ export namespace Models {
     source: public_DeviceParameterSources;
     readonly [RelationKeys]?: 'endpoint' | 'source';
   };
+  export type public_RestPushConfigurations = {
+    authHeader: FieldOutputTypes['public']['RestPushConfigurations']['authHeader'];
+    connectionId: FieldOutputTypes['public']['RestPushConfigurations']['connectionId'];
+    createdAt: FieldOutputTypes['public']['RestPushConfigurations']['createdAt'];
+    id: FieldOutputTypes['public']['RestPushConfigurations']['id'];
+    sendIntervalMs: FieldOutputTypes['public']['RestPushConfigurations']['sendIntervalMs'];
+    transport: FieldOutputTypes['public']['RestPushConfigurations']['transport'];
+    updatedAt: FieldOutputTypes['public']['RestPushConfigurations']['updatedAt'];
+    connection: public_DeviceConnections;
+    readonly [RelationKeys]?: 'connection';
+  };
   export type public_TelemetryRaw = {
     connectionId: FieldOutputTypes['public']['TelemetryRaw']['connectionId'];
     deviceId: FieldOutputTypes['public']['TelemetryRaw']['deviceId'];
@@ -871,6 +885,7 @@ export declare const models: {
     RestApiEndpointHistory: Models.public_RestApiEndpointHistory;
     RestApiEndpoints: Models.public_RestApiEndpoints;
     RestApiParameterMappings: Models.public_RestApiParameterMappings;
+    RestPushConfigurations: Models.public_RestPushConfigurations;
     TelemetryRaw: Models.public_TelemetryRaw;
     UserActivityLogs: Models.public_UserActivityLogs;
     UserPermissions: Models.public_UserPermissions;
@@ -2385,6 +2400,17 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly data_category: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'telemetry'>;
+                  };
+                  readonly typeParams: { readonly length: 30 };
                   readonly many: false;
                 };
                 readonly data_type: {
@@ -4152,6 +4178,92 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly rest_push_configurations: {
+              columns: {
+                readonly auth_header: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'bearer'>;
+                  };
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly connection_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly send_interval_ms: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 5000>;
+                  };
+                  readonly many: false;
+                };
+                readonly transport: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'https'>;
+                  };
+                  readonly typeParams: { readonly length: 10 };
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['connection_id'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rest_push_configurations';
+                    readonly columns: readonly ['connection_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'device_connections';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'rest_push_configurations_connection_id_fkey';
+                },
+              ];
+            };
             readonly telemetry_raw: {
               columns: {
                 readonly connection_id: {
@@ -4643,6 +4755,10 @@ type ContractBase = Omit<
     readonly rest_api_parameter_mappings: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'RestApiParameterMappings';
+    };
+    readonly rest_push_configurations: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'RestPushConfigurations';
     };
     readonly telemetry_raw: {
       readonly namespace: 'public' & NamespaceId;
@@ -5745,6 +5861,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['connectionId'];
                 };
               };
+              readonly restPushConfiguration: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RestPushConfigurations';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['connectionId'];
+                };
+              };
               readonly secrets: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -6050,6 +6178,14 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 6 };
                 };
               };
+              readonly dataCategory: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 30 };
+                };
+              };
               readonly dataType: {
                 readonly nullable: false;
                 readonly type: {
@@ -6164,6 +6300,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly code: { readonly column: 'code' };
                 readonly createdAt: { readonly column: 'created_at' };
+                readonly dataCategory: { readonly column: 'data_category' };
                 readonly dataType: { readonly column: 'data_type' };
                 readonly description: { readonly column: 'description' };
                 readonly deviceId: { readonly column: 'device_id' };
@@ -7726,6 +7863,81 @@ type ContractBase = Omit<
                 readonly jsonPath: { readonly column: 'json_path' };
                 readonly sourceId: { readonly column: 'source_id' };
                 readonly valueTransform: { readonly column: 'value_transform' };
+              };
+            };
+          };
+          readonly RestPushConfigurations: {
+            readonly fields: {
+              readonly authHeader: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly connectionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly sendIntervalMs: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly transport: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 10 };
+                };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly connection: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeviceConnections';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['connectionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'rest_push_configurations';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly authHeader: { readonly column: 'auth_header' };
+                readonly connectionId: { readonly column: 'connection_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly sendIntervalMs: { readonly column: 'send_interval_ms' };
+                readonly transport: { readonly column: 'transport' };
+                readonly updatedAt: { readonly column: 'updated_at' };
               };
             };
           };

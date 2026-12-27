@@ -45,6 +45,7 @@ export type DeviceParameter = {
   code: string;
   name: string;
   dataType: string;
+  dataCategory: EndpointCategory;
   unit: string | null;
   description: string | null;
   enabled: boolean;

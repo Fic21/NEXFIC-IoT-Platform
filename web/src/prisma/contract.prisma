@@ -138,6 +138,7 @@ model DeviceConnections {
 
   device              Devices @relation(fields: [deviceId], references: [id], onDelete: Cascade, map: "device_connections_device_id_fkey")
   restConfiguration   RestApiConfigurations?
+  restPushConfiguration RestPushConfigurations?
   mqttConfiguration   MqttConfigurations?
   modbusConfiguration ModbusConfigurations?
   secrets             ConnectionSecrets[]
@@ -173,6 +174,20 @@ model RestApiConfigurations {
   endpoints  RestApiEndpoints[]
 
   @@map("rest_api_configurations")
+}
+
+model RestPushConfigurations {
+  id             Uuid      @id @default(sql`gen_random_uuid()`)
+  connectionId   Uuid      @unique @map("connection_id")
+  sendIntervalMs Int       @default(5000) @map("send_interval_ms")
+  transport      String(storage: varchar, length: 10) @default("https")
+  authHeader     String(storage: varchar, length: 20) @default("bearer") @map("auth_header")
+  createdAt      DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt      DateTime(precision: 6) @default(now()) @map("updated_at")
+
+  connection DeviceConnections @relation(fields: [connectionId], references: [id], onDelete: Cascade, map: "rest_push_configurations_connection_id_fkey")
+
+  @@map("rest_push_configurations")
 }
 
 model RestApiEndpoints {
@@ -360,7 +375,8 @@ model DeviceParameters {
   deviceId    Uuid @map("device_id")
   code        String(storage: varchar, length: 100)
   name        String(storage: varchar, length: 120)
-  dataType    String(storage: varchar, length: 30) @map("data_type")
+  dataType     String(storage: varchar, length: 30) @map("data_type")
+  dataCategory String(storage: varchar, length: 30) @default("telemetry") @map("data_category")
   unit        String(storage: varchar, length: 30)?
   description String?
   enabled     Boolean @default(true)

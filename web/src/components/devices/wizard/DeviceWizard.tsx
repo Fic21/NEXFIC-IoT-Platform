@@ -17,7 +17,7 @@ import { RestPushConfigPanel } from "./protocols/rest-push/RestPushConfigPanel";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { DiscoveryResult } from "@/lib/rest-pull/api-discovery";
 import type { RestPullFieldMapping } from "./protocols/rest-pull/mapping";
 import {
@@ -75,6 +75,7 @@ type Parameter = {
   code: string;
   name: string;
   dataType: DataType;
+  dataCategory: "telemetry" | "device_info" | "operational" | "events";
   unit: string;
   description: string;
   endpointName: string;
@@ -83,6 +84,14 @@ type Parameter = {
   valueTransform: string;
   priority: number;
   isPrimary: boolean;
+  id?: string;
+  sourceId?: string;
+  sourceEnabled?: boolean;
+  topicId?: string;
+  topic?: string;
+  valueField?: string;
+  registerMappingId?: string;
+  registerName?: string;
 };
 
 type TestResult = {
@@ -98,7 +107,7 @@ const stages = [
   "Protocol Configuration",
   "Authentication & Security",
   "Data Mapping",
-  "REST Push Integration",
+  "Review & Save",
   "Success",
 ];
 
@@ -130,6 +139,7 @@ const initialParameter: Parameter = {
   code: "",
   name: "",
   dataType: "number",
+  dataCategory: "telemetry",
   unit: "",
   description: "",
   endpointName: "Device Data",
@@ -309,7 +319,7 @@ function Notice({
   );
 }
 
-export default function NewDevicePage() {
+export default function NewDevicePage({ deviceId }: { deviceId?: string }) {
   const router = useRouter();
 
   const [stage, setStage] = useState(0);
@@ -419,6 +429,107 @@ export default function NewDevicePage() {
   const [parameters, setParameters] = useState<Parameter[]>([
     initialParameter,
   ]);
+  const [existingRegisters, setExistingRegisters] = useState<Record<string, unknown>[]>([]);
+
+  const [pushSamplePayload, setPushSamplePayload] = useState("");
+  const [pushSampleResult, setPushSampleResult] = useState<{
+    success: boolean;
+    message: string;
+    mappingSignature: string;
+    sampleSignature: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!deviceId) return;
+    let cancelled = false;
+
+    async function loadExistingDevice() {
+      setError("");
+      try {
+        const response = await fetch(
+          `/api/admin/devices/${encodeURIComponent(deviceId!)}/configuration`,
+          { method: "GET", cache: "no-store", headers: { Accept: "application/json" } }
+        );
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.data) {
+          throw new Error(result.message || "Gagal memuat konfigurasi perangkat.");
+        }
+        if (cancelled) return;
+
+        const data = result.data;
+        const conn = data.connection ?? {};
+        const loadedProtocol = (conn.protocol || "rest") as Protocol;
+        setProtocol(loadedProtocol);
+        setDevice((current) => ({
+          ...current,
+          ...(data.device ?? {}),
+          deviceKey: data.device?.deviceKey ?? current.deviceKey,
+          name: data.device?.name ?? current.name,
+          deviceType: data.device?.deviceType ?? current.deviceType,
+          manufacturer: data.device?.manufacturer ?? "",
+          model: data.device?.model ?? "",
+          location: data.device?.location ?? "",
+          description: data.device?.description ?? "",
+        }));
+        setConnection((current) => ({
+          ...current,
+          name: conn.name ?? current.name,
+          baseUrl: conn.baseUrl ?? "",
+          timeoutMs: Number(conn.timeoutMs ?? current.timeoutMs),
+          verifyTls: conn.verifyTls ?? current.verifyTls,
+          authType: conn.authType ?? "none",
+        }));
+        // GET tidak mengembalikan rahasia. Input kosong agar backend mempertahankan rahasia lama.
+        setCredentials((current) => ({
+          ...current,
+          ...(conn.credentials ?? {}),
+          username: "", password: "", token: "", key: "",
+        }));
+        if (conn.pushConfig) setPushConfig((current) => ({ ...current, ...conn.pushConfig }));
+        if (conn.mqttConfig) {
+          setMqttConfig((current) => ({
+            ...current, ...conn.mqttConfig, username: "", password: "",
+          }));
+        }
+        if (conn.modbusConfig) setModbusConfig((current) => ({ ...current, ...conn.modbusConfig }));
+
+        const loadedEndpoints = Array.isArray(data.endpoints) ? data.endpoints : [];
+        if (loadedEndpoints.length) {
+          setEndpoints(loadedEndpoints.map((item: Record<string, unknown>) => ({
+            ...initialEndpoint, ...item, method: (item.method || "GET") as HttpMethod,
+          })));
+          const mappings: Record<string, RestPullFieldMapping[]> = {};
+          for (const item of loadedEndpoints) {
+            if (item.name && Array.isArray(item.fieldMappings)) {
+              mappings[String(item.name)] = item.fieldMappings as RestPullFieldMapping[];
+            }
+          }
+          setFieldMappings(mappings);
+        }
+        if (Array.isArray(data.parameters)) {
+          setParameters(data.parameters.map((item: Record<string, unknown>) => ({
+            ...initialParameter,
+            ...item,
+            dataCategory: (item.dataCategory || "telemetry") as Parameter["dataCategory"],
+            endpointName: String(item.endpointName || loadedEndpoints[0]?.name || ""),
+            externalKey: String(item.externalKey || item.code || ""),
+            jsonPath: String(item.jsonPath || ""),
+            valueTransform: String(item.valueTransform || ""),
+            priority: Number(item.priority ?? 0),
+            isPrimary: Boolean(item.isPrimary),
+          })));
+        }
+        setExistingRegisters(Array.isArray(data.registers) ? data.registers : []);
+        setSavedDeviceId(deviceId!);
+        setStage(0);
+        setSuccess("Konfigurasi perangkat berhasil dimuat. Perubahan akan disimpan ke perangkat yang sama.");
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Gagal memuat konfigurasi perangkat.");
+      }
+    }
+    void loadExistingDevice();
+    return () => { cancelled = true; };
+  }, [deviceId]);
 
   function updateDevice(key: keyof typeof device, value: string) {
     setDevice((current) => ({ ...current, [key]: value }));
@@ -695,7 +806,10 @@ export default function NewDevicePage() {
           selectedIds,
           endpointName,
           current
-        )
+        ).map((parameter) => ({
+          ...parameter,
+          dataCategory: "telemetry" as const,
+        }))
       );
     } else {
       setFieldMappings((current) => ({
@@ -718,15 +832,47 @@ export default function NewDevicePage() {
     );
   }
 
+  function parameterKeyFromName(name: string): string {
+  return name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+    .replace(/[^a-zA-Z0-9]+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .toLowerCase();
+}
+
   function updateParameter(
     index: number,
     key: keyof Parameter,
     value: string | number | boolean
   ) {
     setParameters((current) =>
-      current.map((item, i) =>
-        i === index ? { ...item, [key]: value } : item
-      )
+      current.map((item, i) => {
+        if (i !== index) return item;
+
+        if (key === "name" && protocol === "http_push") {
+          const nextName = String(value);
+          const previousGenerated = parameterKeyFromName(item.name);
+          const nextGenerated = parameterKeyFromName(nextName);
+
+          return {
+            ...item,
+            name: nextName,
+            code:
+              !item.code || item.code === previousGenerated
+                ? nextGenerated
+                : item.code,
+            externalKey:
+              !item.externalKey || item.externalKey === previousGenerated
+                ? nextGenerated
+                : item.externalKey,
+          };
+        }
+
+        return { ...item, [key]: value };
+      })
     );
   }
 
@@ -748,6 +894,201 @@ export default function NewDevicePage() {
     setParameters((current) =>
       current.filter((_, i) => i !== index)
     );
+  }
+
+  function getPushExternalKey(parameter: Parameter) {
+    const category = parameter.dataCategory;
+    const key = parameter.externalKey
+      .trim()
+      .replace(/^\$\.?/, "")
+      .replace(/^data\.?/, "");
+
+    if (!key) return "";
+    return key === category || key.startsWith(`${category}.`) || key.startsWith(`${category}[`)
+      ? key
+      : `${category}.${key}`;
+  }
+
+  function setNestedSampleValue(target: Record<string, unknown>, path: string, value: unknown) {
+    const tokens = path.match(/[^.[\]]+|\[(?:\d+|"[^"]+"|'[^']+')\]/g) || [];
+    let current: Record<string, unknown> = target;
+
+    for (let index = 0; index < tokens.length; index++) {
+      const token = tokens[index];
+      const key = token.startsWith("[")
+        ? token.slice(1, -1).replace(/^['"]|['"]$/g, "")
+        : token;
+
+      if (index === tokens.length - 1) {
+        current[key] = value;
+        return;
+      }
+
+      const next = current[key];
+      if (!next || typeof next !== "object" || Array.isArray(next)) {
+        current[key] = {};
+      }
+      current = current[key] as Record<string, unknown>;
+    }
+  }
+
+  function getPushMappingSignature() {
+    return JSON.stringify({
+      deviceKey: device.deviceKey,
+      parameters: parameters.map((parameter) => ({
+        code: parameter.code,
+        dataCategory: parameter.dataCategory,
+        externalKey: getPushExternalKey(parameter),
+        dataType: parameter.dataType,
+      })),
+    });
+  }
+
+  function resolvePushSamplePath(data: unknown, externalKey: string): unknown {
+    let path = externalKey.trim()
+      .replace(/^\$\.?/, "")
+      .replace(/^data\.?/, "");
+
+    const tokens = path.match(/[^.[\]]+|\[(?:\d+|"[^"]+"|'[^']+')\]/g) || [];
+
+    let current: unknown = data;
+
+    for (const token of tokens) {
+      const key = token.startsWith("[")
+        ? token.slice(1, -1).replace(/^["']|["']$/g, "")
+        : token;
+
+      if (
+        current === null ||
+        current === undefined ||
+        typeof current !== "object"
+      ) {
+        return undefined;
+      }
+
+      current = (current as Record<string, unknown>)[key];
+    }
+
+    return current;
+  }
+
+  function runPushSampleTest() {
+    const rawSample = pushSamplePayload.trim() ||
+      JSON.stringify(samplePayload, null, 2);
+
+    try {
+      const parsed: unknown = JSON.parse(rawSample);
+
+      if (
+        !parsed ||
+        typeof parsed !== "object" ||
+        Array.isArray(parsed)
+      ) {
+        throw new Error("Root JSON harus berupa object.");
+      }
+
+      const payload = parsed as Record<string, unknown>;
+      const deviceInfo = payload.device;
+
+      if (
+        !deviceInfo ||
+        typeof deviceInfo !== "object" ||
+        Array.isArray(deviceInfo)
+      ) {
+        throw new Error("Field device harus berupa object.");
+      }
+
+      const receivedDeviceKey = (
+        deviceInfo as Record<string, unknown>
+      ).deviceKey;
+
+      if (
+        typeof receivedDeviceKey !== "string" ||
+        receivedDeviceKey !== device.deviceKey
+      ) {
+        throw new Error(
+          "device.deviceKey harus sama dengan Device ID yang dikonfigurasi."
+        );
+      }
+
+      const data = payload.data;
+
+      if (
+        !data ||
+        typeof data !== "object" ||
+        Array.isArray(data)
+      ) {
+        throw new Error("Field data harus berupa object.");
+      }
+
+      if (parameters.length === 0) {
+        throw new Error("Belum ada parameter mapping.");
+      }
+
+      for (const parameter of parameters) {
+        if (!parameter.externalKey.trim()) {
+          throw new Error(
+            `External Key untuk ${parameter.name || parameter.code} kosong.`
+          );
+        }
+
+        if (parameter.dataType === "json") {
+          throw new Error(
+            `${parameter.name}: tipe JSON belum didukung oleh REST Push ingest.`
+          );
+        }
+
+        const jsonPath = getPushExternalKey(parameter);
+        const value = resolvePushSamplePath(data, jsonPath);
+
+        if (value === undefined || value === null) {
+          throw new Error(
+            `JSON Path "data.${jsonPath}" tidak ditemukan pada payload.`
+          );
+        }
+
+        let valid = false;
+
+        switch (parameter.dataType) {
+          case "string":
+            valid = typeof value === "string";
+            break;
+          case "number":
+            valid = typeof value === "number" && Number.isFinite(value);
+            break;
+          case "integer":
+            valid = typeof value === "number" && Number.isInteger(value);
+            break;
+          case "boolean":
+            valid = typeof value === "boolean";
+            break;
+        }
+
+        if (!valid) {
+          throw new Error(
+            `${parameter.name}: nilai "${parameter.externalKey}" tidak sesuai tipe ${parameter.dataType}.`
+          );
+        }
+      }
+
+      setPushSampleResult({
+        success: true,
+        message: `${parameters.length} parameter berhasil divalidasi.`,
+        mappingSignature: getPushMappingSignature(),
+        sampleSignature: rawSample,
+      });
+
+      setPushSamplePayload(rawSample);
+    } catch (error) {
+      setPushSampleResult({
+        success: false,
+        message: error instanceof Error
+          ? error.message
+          : "Sample payload tidak valid.",
+        mappingSignature: getPushMappingSignature(),
+        sampleSignature: rawSample,
+      });
+    }
   }
 
   function validateStage(currentStage: number): string | null {
@@ -1035,6 +1376,7 @@ export default function NewDevicePage() {
         code: parameter.code,
         name: parameter.name,
         dataType: parameter.dataType,
+        dataCategory: parameter.dataCategory,
         unit: parameter.unit || undefined,
         description: parameter.description || undefined,
         endpointName: parameter.endpointName,
@@ -1056,17 +1398,48 @@ export default function NewDevicePage() {
       },
       pushConfig: {
         intervalMs: pushConfig.intervalMs,
+        transport: pushConfig.transport,
+        authMethod: pushConfig.authMethod,
       },
       parameters: parameters.map((parameter) => ({
         code: parameter.code,
         name: parameter.name,
         dataType: parameter.dataType,
+        dataCategory: parameter.dataCategory,
         unit: parameter.unit || undefined,
         description: parameter.description || undefined,
-        externalKey: parameter.externalKey,
+        externalKey: getPushExternalKey(parameter),
         priority: parameter.priority,
         isPrimary: parameter.isPrimary,
       })),
+    };
+  }
+
+  function buildEditPayload() {
+    if (protocol === "rest") {
+      const payload = buildRestPayload();
+      return {
+        ...payload,
+        protocol: "rest",
+        connection: { ...payload.connection, protocol: "rest" },
+      };
+    }
+    if (protocol === "http_push") return buildPushPayload();
+    if (protocol === "mqtt") {
+      return {
+        protocol: "mqtt",
+        device,
+        connection: { name: connection.name || "MQTT Connection", protocol: "mqtt", mqttConfig },
+        topics: [],
+        parameters: parameters.map((parameter) => ({ ...parameter })),
+      };
+    }
+    return {
+      protocol,
+      device,
+      connection: { name: connection.name || "Modbus Connection", protocol, modbusConfig },
+      registers: existingRegisters,
+      parameters: parameters.map((parameter) => ({ ...parameter })),
     };
   }
 
@@ -1122,15 +1495,17 @@ export default function NewDevicePage() {
       }
     }
 
-    if (protocol !== "rest" && protocol !== "http_push") {
+    if (!deviceId && protocol !== "rest" && protocol !== "http_push") {
       setError(
-        `${protocol.toUpperCase()} belum didukung oleh endpoint penyimpanan device.`
+        `${protocol.toUpperCase()} belum didukung untuk pembuatan device baru.`
       );
       return;
     }
 
     const confirmed = window.confirm(
-      `Simpan device ${device.name} menggunakan ${protocol.toUpperCase()}?`
+      deviceId
+        ? `Simpan perubahan konfigurasi ${device.name}?`
+        : `Simpan device ${device.name} menggunakan ${protocol.toUpperCase()}?`
     );
 
     if (!confirmed) return;
@@ -1138,16 +1513,22 @@ export default function NewDevicePage() {
     setSaving(true);
 
     try {
-      const payload =
-        protocol === "http_push"
+      const payload = deviceId
+        ? buildEditPayload()
+        : protocol === "http_push"
           ? buildPushPayload()
           : buildRestPayload();
 
-      const response = await fetch("/api/devices", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const response = await fetch(
+        deviceId
+          ? `/api/admin/devices/${encodeURIComponent(deviceId)}/configuration`
+          : "/api/devices",
+        {
+          method: deviceId ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
+      );
 
       const result = await response.json();
 
@@ -1157,13 +1538,20 @@ export default function NewDevicePage() {
         );
       }
 
-      const deviceId = result.data?.deviceId;
+      if (deviceId) {
+        setSavedDeviceId(deviceId);
+        setSuccess(`Perubahan konfigurasi ${device.name} berhasil disimpan.`);
+        setStage(protocol === "rest" ? 7 : 6);
+        return;
+      }
 
-      if (!deviceId) {
+      const createdDeviceId = result.data?.deviceId;
+
+      if (!createdDeviceId) {
         throw new Error("Server tidak mengembalikan Device ID.");
       }
 
-      setSavedDeviceId(deviceId);
+      setSavedDeviceId(createdDeviceId);
 
       if (protocol === "http_push") {
         if (!result.data?.apiKey) {
@@ -1182,7 +1570,7 @@ export default function NewDevicePage() {
       }
 
       // Update DeviceConnections status after saving REST Pull configuration.
-      await testConnection(deviceId);
+      await testConnection(createdDeviceId);
 
       setSuccess(
         "Device REST Pull berhasil disimpan setelah seluruh endpoint berhasil diuji."
@@ -1208,18 +1596,52 @@ export default function NewDevicePage() {
     }
   }
 
-  const sampleData = Object.fromEntries(
-    parameters.map((parameter) => [
-      parameter.externalKey || parameter.code,
-      parameter.dataType === "boolean"
-        ? true
-        : parameter.dataType === "string"
-          ? "example"
-          : parameter.dataType === "integer"
-            ? 100
-            : 100,
-    ])
-  );
+  // JSON contoh hanya dibentuk dari parameter Data Mapping.
+  const sampleData: Record<string, unknown> = {};
+
+  for (const parameter of parameters) {
+    const fullPath = getPushExternalKey(parameter);
+    const categoryPrefix = `${parameter.dataCategory}.`;
+
+    const nestedPath = fullPath.startsWith(categoryPrefix)
+      ? fullPath.slice(categoryPrefix.length)
+      : "";
+
+    if (!nestedPath || !parameter.code.trim()) continue;
+
+    let sampleValue: unknown;
+
+    switch (parameter.dataType) {
+      case "boolean":
+        sampleValue = false;
+        break;
+      case "string":
+        sampleValue = "";
+        break;
+      case "integer":
+      case "number":
+        sampleValue = 0;
+        break;
+      case "json":
+        sampleValue = {};
+        break;
+      default:
+        sampleValue = null;
+    }
+
+    if (
+      !sampleData[parameter.dataCategory] ||
+      typeof sampleData[parameter.dataCategory] !== "object"
+    ) {
+      sampleData[parameter.dataCategory] = {};
+    }
+
+    setNestedSampleValue(
+      sampleData[parameter.dataCategory] as Record<string, unknown>,
+      nestedPath,
+      sampleValue
+    );
+  }
 
   const samplePayload = {
     device: {
@@ -1259,7 +1681,7 @@ export default function NewDevicePage() {
 
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
-            Add New Device
+            {deviceId ? "Edit Device" : "Add New Device"}
           </h1>
           <p className="text-sm text-slate-500">
             Configure device connection and telemetry mapping.
@@ -1653,38 +2075,17 @@ export default function NewDevicePage() {
             {protocol === "http_push" && (
               <div className="space-y-4">
                 <Notice type="success">
-                  REST Push menerima payload JSON melalui endpoint
-                  ingest. Properti dalam objek <code>data</code> akan
-                  dicocokkan dengan External Key pada tahap Data Mapping.
+                  REST Push menerima satu payload JSON dengan empat kelompok data. Field di dalam setiap kelompok akan dicocokkan dengan mapping pada tahap Data Mapping.
                 </Notice>
 
                 <div className="rounded-lg bg-slate-950 p-4 text-sm text-slate-100">
                   <pre className="overflow-x-auto whitespace-pre-wrap">
-{JSON.stringify(
-  {
-    device: {
-      deviceKey: device.deviceKey || "YOUR_DEVICE_ID",
-    },
-    connection: {
-      protocol: "http_push",
-    },
-    timestamp: {
-      device: "2026-12-09T13:00:00.000Z",
-    },
-    data: {
-      voltage_l1: 230.4,
-      current_l1: 4.2,
-    },
-  },
-  null,
-  2
-)}
+{JSON.stringify(samplePayload, null, 2)}
                   </pre>
                 </div>
 
                 <p className="text-sm text-slate-500">
-                  Payload aktual akan mengikuti parameter yang kamu
-                  daftarkan. Tidak perlu menulis JSON secara manual.
+                  Payload aktual mengikuti empat kategori di atas. Wizard membentuk path mapping, misalnya telemetry.voltage_l1, secara otomatis.
                 </p>
               </div>
             )}
@@ -1976,6 +2377,21 @@ export default function NewDevicePage() {
               </p>
             </div>
 
+            {protocol === "http_push" && (
+              <div className="space-y-3 rounded-lg border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-900 dark:bg-blue-950/20">
+                <div>
+                  <h3 className="font-semibold">Struktur JSON REST Push</h3>
+                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                    Setiap parameter dikelompokkan otomatis berdasarkan Data Category. Isi External Key dengan nama field di dalam kategorinya.
+                  </p>
+                </div>
+                <pre className="overflow-x-auto rounded-md bg-slate-950 p-3 text-xs leading-5 text-green-300">{JSON.stringify(samplePayload, null, 2)}</pre>
+                <p className="text-xs text-slate-500">
+                  Contoh path: telemetry.voltage_l1, device_info.model, operational.status, events.over_voltage.
+                </p>
+              </div>
+            )}
+
             {protocol === "rest" && (
               <div className="space-y-4">
                 <div>
@@ -2240,7 +2656,7 @@ export default function NewDevicePage() {
               <>
             {parameters.map((parameter, index) => (
               <div
-                key={index}
+                key={`${parameter.code}-${index}`}
                 className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-700"
               >
                 <div className="flex items-center justify-between">
@@ -2253,111 +2669,231 @@ export default function NewDevicePage() {
                       type="button"
                       onClick={() => removeParameter(index)}
                       className="text-red-500"
+                      aria-label={`Hapus parameter ${parameter.name}`}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   )}
                 </div>
 
-                <div className="grid gap-3 md:grid-cols-2">
-                  <Field
-                    label="Parameter Code"
-                    value={parameter.code}
-                    onChange={(v) =>
-                      updateParameter(index, "code", v)
-                    }
-                    placeholder="voltage_l1"
-                    required
-                  />
-                  <Field
-                    label="Parameter Name"
-                    value={parameter.name}
-                    onChange={(v) =>
-                      updateParameter(index, "name", v)
-                    }
-                    placeholder="Voltage L1"
-                    required
-                  />
-                  <SelectField
-                    label="Data Type"
-                    value={parameter.dataType}
-                    onChange={(v) =>
-                      updateParameter(index, "dataType", v as DataType)
-                    }
-                    options={[
-                      { label: "Number", value: "number" },
-                      { label: "Integer", value: "integer" },
-                      { label: "String", value: "string" },
-                      { label: "Boolean", value: "boolean" },
-                      { label: "JSON", value: "json" },
-                    ]}
-                  />
-                  <Field
-                    label="Unit"
-                    value={parameter.unit}
-                    onChange={(v) =>
-                      updateParameter(index, "unit", v)
-                    }
-                    placeholder="V, A, kW, °C"
-                  />
+                {protocol === "http_push" ? (
+                  <>
+                    <div className="overflow-x-auto pb-2">
+                      <div className="relative min-w-[1280px]">
+                        <div className="grid grid-cols-[minmax(190px,1.5fr)_minmax(130px,1fr)_minmax(100px,0.8fr)_minmax(165px,1.2fr)_minmax(90px,0.6fr)_minmax(145px,0.9fr)_minmax(160px,1fr)] items-end gap-3">
+                          <Field
+                            label="Parameter Name"
+                            value={parameter.name}
+                            onChange={(v) =>
+                              updateParameter(index, "name", v)
+                            }
+                            placeholder="Voltage L1"
+                            required
+                          />
 
-                  {protocol === "http_push" ? (
-                    <Field
-                      label="External Key"
-                      value={parameter.externalKey}
+                          <SelectField
+                            label="Data Type"
+                            value={parameter.dataType}
+                            onChange={(v) =>
+                              updateParameter(index, "dataType", v as DataType)
+                            }
+                            options={[
+                              { label: "Number", value: "number" },
+                              { label: "Integer", value: "integer" },
+                              { label: "String", value: "string" },
+                              { label: "Boolean", value: "boolean" },
+                              { label: "JSON", value: "json" },
+                            ]}
+                          />
+
+                          <Field
+                            label="Unit"
+                            value={parameter.unit}
+                            onChange={(v) =>
+                              updateParameter(index, "unit", v)
+                            }
+                            placeholder="V, A, kW"
+                          />
+
+                          <SelectField
+                            label="Category"
+                            value={parameter.dataCategory}
+                            onChange={(v) =>
+                              updateParameter(
+                                index,
+                                "dataCategory",
+                                v as Parameter["dataCategory"]
+                              )
+                            }
+                            options={[
+                              { label: "Telemetry", value: "telemetry" },
+                              { label: "Device Information", value: "device_info" },
+                              { label: "Operational", value: "operational" },
+                              { label: "Events", value: "events" },
+                            ]}
+                          />
+
+                          <Field
+                            label="Priority"
+                            type="number"
+                            value={parameter.priority}
+                            onChange={(v) =>
+                              updateParameter(index, "priority", Number(v))
+                            }
+                          />
+
+                          <label className="flex min-h-10 items-center gap-2 pb-2 text-sm">
+                            <input
+                              type="checkbox"
+                              checked={parameter.isPrimary}
+                              onChange={(e) =>
+                                updateParameter(
+                                  index,
+                                  "isPrimary",
+                                  e.target.checked
+                                )
+                              }
+                            />
+                            <TooltipLabel label="Primary Source" />
+                          </label>
+                          <details className="w-full">
+                            <summary className="cursor-pointer list-none rounded-md border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200">
+                              Advanced Settings
+                            </summary>
+                            <div className="absolute left-0 top-full z-30 mt-2 w-full rounded-lg border border-slate-200 bg-white p-4 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                              <div className="grid grid-cols-2 gap-3">
+                            <Field
+                              label="Parameter Code"
+                              value={parameter.code}
+                              onChange={(v) =>
+                                updateParameter(index, "code", v)
+                              }
+                              placeholder="voltage_l1"
+                              required
+                            />
+
+                            <Field
+                              label="External Key"
+                              value={parameter.externalKey}
+                              onChange={(v) =>
+                                updateParameter(index, "externalKey", v)
+                              }
+                              placeholder="voltage_l1"
+                              required
+                              help={`Nama field di dalam kategori ${parameter.dataCategory}. Path yang dikirim ke ingest: data.${getPushExternalKey(parameter) || `${parameter.dataCategory}.<field>`}.`}
+                            />
+
+                            <div className="col-span-2">
+                              <TextAreaField
+                                label="Description"
+                                value={parameter.description}
+                                onChange={(v) =>
+                                  updateParameter(index, "description", v)
+                                }
+                                placeholder="Keterangan parameter..."
+                                rows={2}
+                              />
+                            </div>
+                              </div>
+                            </div>
+                          </details>
+                        </div>
+                      </div>
+                    </div>
+
+                  </>
+                ) : (
+                  <>
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <Field
+                        label="Parameter Code"
+                        value={parameter.code}
+                        onChange={(v) =>
+                          updateParameter(index, "code", v)
+                        }
+                        placeholder="voltage_l1"
+                        required
+                      />
+
+                      <Field
+                        label="Parameter Name"
+                        value={parameter.name}
+                        onChange={(v) =>
+                          updateParameter(index, "name", v)
+                        }
+                        placeholder="Voltage L1"
+                        required
+                      />
+
+                      <SelectField
+                        label="Data Type"
+                        value={parameter.dataType}
+                        onChange={(v) =>
+                          updateParameter(index, "dataType", v as DataType)
+                        }
+                        options={[
+                          { label: "Number", value: "number" },
+                          { label: "Integer", value: "integer" },
+                          { label: "String", value: "string" },
+                          { label: "Boolean", value: "boolean" },
+                          { label: "JSON", value: "json" },
+                        ]}
+                      />
+
+                      <Field
+                        label="Unit"
+                        value={parameter.unit}
+                        onChange={(v) =>
+                          updateParameter(index, "unit", v)
+                        }
+                        placeholder="V, A, kW, °C"
+                      />
+
+                      <Field
+                        label="Register / Source Address"
+                        value={parameter.externalKey}
+                        onChange={(v) =>
+                          updateParameter(index, "externalKey", v)
+                        }
+                        placeholder="40001"
+                      />
+
+                      <Field
+                        label="Priority"
+                        type="number"
+                        value={parameter.priority}
+                        onChange={(v) =>
+                          updateParameter(index, "priority", Number(v))
+                        }
+                      />
+                    </div>
+
+                    <TextAreaField
+                      label="Description"
+                      value={parameter.description}
                       onChange={(v) =>
-                        updateParameter(index, "externalKey", v)
+                        updateParameter(index, "description", v)
                       }
-                      placeholder="voltage_l1"
-                      required
-                      help="Nama properti yang harus dikirim perangkat di dalam objek data."
+                      placeholder="Keterangan parameter..."
+                      rows={2}
                     />
-                  ) : (
-                    <Field
-                      label="Register / Source Address"
-                      value={parameter.externalKey}
-                      onChange={(v) =>
-                        updateParameter(index, "externalKey", v)
-                      }
-                      placeholder="40001"
-                    />
-                  )}
 
-                  <Field
-                    label="Priority"
-                    type="number"
-                    value={parameter.priority}
-                    onChange={(v) =>
-                      updateParameter(index, "priority", Number(v))
-                    }
-                  />
-
-                </div>
-
-                <TextAreaField
-                  label="Description"
-                  value={parameter.description}
-                  onChange={(v) =>
-                    updateParameter(index, "description", v)
-                  }
-                  placeholder="Keterangan parameter..."
-                  rows={2}
-                />
-
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={parameter.isPrimary}
-                    onChange={(e) =>
-                      updateParameter(
-                        index,
-                        "isPrimary",
-                        e.target.checked
-                      )
-                    }
-                  />
-                  <TooltipLabel label="Primary source" />
-                </label>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={parameter.isPrimary}
+                        onChange={(e) =>
+                          updateParameter(
+                            index,
+                            "isPrimary",
+                            e.target.checked
+                          )
+                        }
+                      />
+                      <TooltipLabel label="Primary source" />
+                    </label>
+                  </>
+                )}
               </div>
             ))}
 
@@ -2375,9 +2911,7 @@ export default function NewDevicePage() {
 
             {protocol === "http_push" && (
               <Notice type="info">
-                External Key harus sama persis dengan nama properti
-                pada payload perangkat. Contoh: externalKey
-                voltage_l1 harus dikirim sebagai data.voltage_l1.
+                External Key diisi relatif terhadap kategori. Contoh: kategori Telemetry + External Key voltage_l1 akan dipetakan ke data.telemetry.voltage_l1.
               </Notice>
             )}
           </div>
@@ -2388,12 +2922,12 @@ export default function NewDevicePage() {
             <div>
               <h2 className="text-lg font-semibold">
                 {protocol === "http_push"
-                  ? "REST Push Integration"
+                  ? "Review & Save"
                   : "Connection Test"}
               </h2>
               <p className="text-sm text-slate-500">
                 {protocol === "http_push"
-                  ? "Simpan device untuk membuat API Key dan memperoleh instruksi integrasi."
+                  ? deviceId ? "Perbarui konfigurasi REST Push pada perangkat yang sama." : "Simpan device untuk membuat API Key dan memperoleh instruksi integrasi."
                   : "Simpan device dan jalankan pengujian koneksi."}
               </p>
             </div>
@@ -2401,8 +2935,9 @@ export default function NewDevicePage() {
             {protocol === "http_push" && (
               <>
                 <Notice type="success">
-                  REST Push siap dibuat. Server akan membuat API Key,
-                  mengenkripsinya, dan menyimpan parameter mapping.
+                  {deviceId
+                    ? "REST Push siap diperbarui. Perubahan akan disimpan pada perangkat yang sama."
+                    : "REST Push siap dibuat. Server akan membuat API Key, mengenkripsinya, dan menyimpan parameter mapping."}
                 </Notice>
 
                 <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
@@ -2424,6 +2959,50 @@ export default function NewDevicePage() {
                       <p className="font-medium">{parameters.length}</p>
                     </div>
                   </div>
+                </div>
+
+                <div className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-700">
+                  <div>
+                    <h3 className="font-semibold">Sample Payload Validation</h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Masukkan contoh JSON yang akan dikirim perangkat.
+                      Pengujian dilakukan lokal dan tidak mengirim data ke server.
+                    </p>
+                  </div>
+
+                  <textarea
+                    value={
+                      pushSamplePayload ||
+                      JSON.stringify(samplePayload, null, 2)
+                    }
+                    onChange={(event) => {
+                      setPushSamplePayload(event.target.value);
+                      setPushSampleResult(null);
+                    }}
+                    rows={12}
+                    spellCheck={false}
+                    className="w-full rounded-lg border border-slate-300 bg-slate-950 p-3 font-mono text-xs text-green-300 outline-none focus:border-blue-500 dark:border-slate-700"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={runPushSampleTest}
+                    className="rounded-lg border border-blue-600 px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800"
+                  >
+                    Validate Sample Payload
+                  </button>
+
+                  {pushSampleResult && (
+                    <div
+                      className={`rounded-lg border p-3 text-sm ${
+                        pushSampleResult.success
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                          : "border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300"
+                      }`}
+                    >
+                      {pushSampleResult.message}
+                    </div>
+                  )}
                 </div>
               </>
             )}
@@ -2762,12 +3341,34 @@ export default function NewDevicePage() {
         {stage === 5 && protocol === "http_push" && (
           <button
             type="button"
-            disabled={saving || !isSupportedProtocol}
+            disabled={
+              saving ||
+              !isSupportedProtocol ||
+              (!deviceId && (
+                !pushSampleResult?.success ||
+                pushSampleResult.mappingSignature !== getPushMappingSignature() ||
+                pushSampleResult.sampleSignature !==
+                  (pushSamplePayload.trim() ||
+                    JSON.stringify(samplePayload, null, 2))
+              ))
+            }
             onClick={saveDevice}
             className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
-            {saving ? "Saving..." : "Save Device"}
+            {saving ? "Saving..." : deviceId ? "Save Changes" : "Save Device"}
+          </button>
+        )}
+
+        {deviceId && stage === 5 && protocol !== "rest" && protocol !== "http_push" && (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={saveDevice}
+            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            <Save className="h-4 w-4" />
+            {saving ? "Saving..." : "Save Changes"}
           </button>
         )}
 
@@ -2778,12 +3379,13 @@ export default function NewDevicePage() {
             onClick={saveDevice}
             className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
             <Save className="h-4 w-4" />
-            {saving ? "Saving..." : "Save Device"}
+            {saving ? "Saving..." : deviceId ? "Save Changes" : "Save Device"}
           </button>
         )}
 
         {((protocol === "http_push" && stage === 6) ||
-          (protocol === "rest" && stage === 7)) && (
+          (protocol === "rest" && stage === 7) ||
+          (deviceId && protocol !== "rest" && stage === 6)) && (
           <button
             type="button"
             onClick={() => {

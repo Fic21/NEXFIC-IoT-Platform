@@ -142,6 +142,66 @@ function parseDeviceTimestamp(
   return parsed;
 }
 
+/**
+ * Resolve scalar values from flat or nested JSON payloads.
+ * Supports dot paths, JSONPath, bracket keys, and array indexes.
+ */
+function resolveJsonPath(root: unknown, expression: string): unknown {
+  const path = expression.trim();
+  if (!path) return undefined;
+
+  // Backward compatibility for existing flat externalKey mappings.
+  if (
+    isObject(root) &&
+    Object.prototype.hasOwnProperty.call(root, path)
+  ) {
+    return root[path];
+  }
+
+  const normalized = path.startsWith("$") ? path.slice(1) : path;
+  const tokens: Array<string | number> = [];
+  const pattern = /(?:^|\.)((?:[^.[\]]+))|\[\s*(?:"([^"]*)"|'([^']*)'|(\d+))\s*\]/g;
+
+  let match: RegExpExecArray | null;
+  let consumed = 0;
+
+  while ((match = pattern.exec(normalized)) !== null) {
+    if (match[1] !== undefined) tokens.push(match[1]);
+    else if (match[2] !== undefined) tokens.push(match[2]);
+    else if (match[3] !== undefined) tokens.push(match[3]);
+    else if (match[4] !== undefined) tokens.push(Number(match[4]));
+
+    consumed = pattern.lastIndex;
+  }
+
+  if (!tokens.length || normalized.slice(consumed).trim() !== "") {
+    return undefined;
+  }
+
+  let current: unknown = root;
+
+  for (const token of tokens) {
+    if (typeof token === "number") {
+      if (!Array.isArray(current) || token >= current.length) {
+        return undefined;
+      }
+      current = current[token];
+      continue;
+    }
+
+    if (
+      !isObject(current) ||
+      !Object.prototype.hasOwnProperty.call(current, token)
+    ) {
+      return undefined;
+    }
+
+    current = current[token];
+  }
+
+  return current;
+}
+
 function normalizeValue(
   value: unknown,
   dataType: string,
@@ -467,12 +527,14 @@ export async function POST(request: NextRequest) {
 
       const externalKey = source.externalKey;
 
-      if (!Object.prototype.hasOwnProperty.call(data, externalKey)) {
+      const mappedValue = resolveJsonPath(data, externalKey);
+
+      if (mappedValue === undefined) {
         continue;
       }
 
       const normalized = normalizeValue(
-        data[externalKey],
+        mappedValue,
         parameter.dataType,
       );
 

@@ -116,6 +116,10 @@
       "model": "RestApiParameterMappings",
       "namespace": "public"
     },
+    "rest_push_configurations": {
+      "model": "RestPushConfigurations",
+      "namespace": "public"
+    },
     "telemetry_raw": {
       "model": "TelemetryRaw",
       "namespace": "public"
@@ -1730,6 +1734,22 @@
                   "namespace": "public"
                 }
               },
+              "restPushConfiguration": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "connectionId"
+                  ]
+                },
+                "to": {
+                  "model": "RestPushConfigurations",
+                  "namespace": "public"
+                }
+              },
               "secrets": {
                 "cardinality": "1:N",
                 "on": {
@@ -2204,6 +2224,16 @@
                   }
                 }
               },
+              "dataCategory": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 30
+                  }
+                }
+              },
               "dataType": {
                 "nullable": false,
                 "type": {
@@ -2359,6 +2389,9 @@
                 },
                 "createdAt": {
                   "column": "created_at"
+                },
+                "dataCategory": {
+                  "column": "data_category"
                 },
                 "dataType": {
                   "column": "data_type"
@@ -4745,6 +4778,116 @@
               },
               "namespaceId": "public",
               "table": "rest_api_parameter_mappings"
+            }
+          },
+          "RestPushConfigurations": {
+            "fields": {
+              "authHeader": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
+              },
+              "connectionId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "sendIntervalMs": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "transport": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 10
+                  }
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              }
+            },
+            "relations": {
+              "connection": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "connectionId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "DeviceConnections",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "authHeader": {
+                  "column": "auth_header"
+                },
+                "connectionId": {
+                  "column": "connection_id"
+                },
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "sendIntervalMs": {
+                  "column": "send_interval_ms"
+                },
+                "transport": {
+                  "column": "transport"
+                },
+                "updatedAt": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "rest_push_configurations"
             }
           },
           "TelemetryRaw": {
@@ -7251,6 +7394,18 @@
                     "precision": 6
                   }
                 },
+                "data_category": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "default": {
+                    "kind": "literal",
+                    "value": "telemetry"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 30
+                  }
+                },
                 "data_type": {
                   "codecId": "sql/varchar@1",
                   "dataType": "pg/varchar",
@@ -9418,6 +9573,119 @@
                 }
               ]
             },
+            "rest_push_configurations": {
+              "columns": {
+                "auth_header": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "default": {
+                    "kind": "literal",
+                    "value": "bearer"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 20
+                  }
+                },
+                "connection_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "default": {
+                    "expression": "gen_random_uuid()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "send_interval_ms": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 5000
+                  },
+                  "nullable": false
+                },
+                "transport": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "default": {
+                    "kind": "literal",
+                    "value": "https"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 10
+                  }
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "unique": [
+                      "connection_id"
+                    ]
+                  },
+                  "name": "rest_push_configurations_connection_id_fkey",
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "connection_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "rest_push_configurations"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "device_connections"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "connection_id"
+                  ]
+                }
+              ]
+            },
             "telemetry_raw": {
               "columns": {
                 "connection_id": {
@@ -9908,7 +10176,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "862b05a9b6d6e500dc24340d685f0b9d899b17a5cb7121694b840dba10b8a821"
+    "storageHash": "eef9aa2ede669cbacbc97e2d26e57f8ebf8f826ed3b5cfca8ba78809b2c67990"
   },
   "capabilities": {
     "postgres": {

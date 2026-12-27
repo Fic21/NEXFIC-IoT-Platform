@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -144,6 +145,7 @@ function emptyEditForm(): EditForm {
 }
 
 export default function DevicesPage() {
+  const router = useRouter();
   const [devices, setDevices] = useState<Device[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -278,16 +280,8 @@ export default function DevicesPage() {
 
   function openEdit(device: Device) {
     setActiveMenuId(null);
-    setEditingDevice(device);
-    setEditForm({
-      name: device.name,
-      deviceKey: device.deviceKey,
-      deviceType: device.deviceType,
-      manufacturer: device.manufacturer ?? "",
-      model: device.model ?? "",
-      location: device.location ?? "",
-      description: device.description ?? "",
-    });
+    setViewingDevice(null);
+    router.push(`/devices/${encodeURIComponent(device.id)}/edit`);
   }
 
   async function saveDevice(event: React.FormEvent<HTMLFormElement>) {

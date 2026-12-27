@@ -60,6 +60,8 @@ export async function getDeviceParameters(deviceId: string) {
 
       "dataType",
 
+      "dataCategory",
+
       "unit",
 
       "description",

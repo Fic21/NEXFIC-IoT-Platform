@@ -155,13 +155,333 @@ export async function GET(
     }
 
     if (connection.protocol !== "rest") {
+      const parameters = await db.orm.public.DeviceParameters
+        .where({ deviceId })
+        .select(
+          "id", "code", "name", "dataType", "dataCategory",
+          "unit", "description", "enabled"
+        )
+        .all();
+
+      const sources = await db.orm.public.DeviceParameterSources
+        .where({ connectionId: connection.id })
+        .select(
+          "id", "parameterId", "sourceType", "externalKey",
+          "priority", "isPrimary", "enabled"
+        )
+        .all();
+
+      const parameterById = new Map(
+        (parameters ?? []).map((item) => [item.id, item])
+      );
+
+      const baseParameters = (sources ?? []).map((source) => {
+        const parameter = parameterById.get(source.parameterId);
+        if (!parameter) return null;
+
+        return {
+          id: parameter.id,
+          sourceId: source.id,
+          code: parameter.code,
+          name: parameter.name,
+          dataType: parameter.dataType,
+          dataCategory: parameter.dataCategory ?? "telemetry",
+          unit: parameter.unit ?? "",
+          description: parameter.description ?? "",
+          enabled: parameter.enabled,
+          externalKey: source.externalKey,
+          priority: source.priority,
+          isPrimary: source.isPrimary,
+          sourceEnabled: source.enabled,
+        };
+      }).filter((item) => item !== null);
+
+      if (connection.protocol === "http_push") {
+        const configuration = await db.orm.public.RestPushConfigurations
+          .where({ connectionId: connection.id })
+          .select("sendIntervalMs", "transport", "authHeader")
+          .first();
+
+        const apiKeySecret = await db.orm.public.ConnectionSecrets
+          .where({
+            connectionId: connection.id,
+            secretType: "rest_push_api_key",
+          })
+          .select("id")
+          .first();
+
+        return NextResponse.json({
+          success: true,
+          data: {
+            device: {
+              id: device.id,
+              deviceKey: device.deviceKey,
+              name: device.name,
+              deviceType: device.deviceType,
+              manufacturer: device.manufacturer ?? "",
+              model: device.model ?? "",
+              location: device.location ?? "",
+              description: device.description ?? "",
+              status: device.status,
+            },
+            connection: {
+              id: connection.id,
+              name: connection.name,
+              protocol: connection.protocol,
+              enabled: connection.enabled,
+              connectionStatus: connection.connectionStatus,
+              pushConfig: {
+                intervalMs: configuration?.sendIntervalMs ?? 5000,
+                transport: configuration?.transport ?? "https",
+                authMethod: configuration?.authHeader ?? "bearer",
+              },
+              apiKeyConfigured: Boolean(apiKeySecret),
+            },
+            endpoints: [],
+            parameters: baseParameters,
+          },
+        }, {
+          status: 200,
+          headers: { "Cache-Control": "no-store, max-age=0" },
+        });
+      }
+
+      if (connection.protocol === "mqtt") {
+        const configuration = await db.orm.public.MqttConfigurations
+          .where({ connectionId: connection.id })
+          .select(
+            "brokerHost", "brokerPort", "clientId",
+            "protocolVersion", "keepAliveSeconds",
+            "cleanSession", "tlsEnabled"
+          )
+          .first();
+
+        if (!configuration) {
+          return NextResponse.json(
+            { success: false, message: "Konfigurasi MQTT tidak ditemukan." },
+            { status: 404 }
+          );
+        }
+
+        const topics = await db.orm.public.MqttTopics
+          .where({ configurationId: (
+            await db.orm.public.MqttConfigurations
+              .where({ connectionId: connection.id })
+              .select("id")
+              .first()
+          )?.id ?? "" })
+          .select("id", "topic", "direction", "qos", "payloadFormat", "enabled")
+          .all();
+
+        const topicById = new Map(
+          (topics ?? []).map((topic) => [topic.id, topic])
+        );
+
+        const mappedParameters = await Promise.all(
+          (sources ?? []).map(async (source) => {
+            const parameter = parameterById.get(source.parameterId);
+            if (!parameter) return null;
+
+            const mapping = await db.orm.public.MqttParameterMappings
+              .where({ sourceId: source.id })
+              .select("id", "topicId", "jsonPath", "valueField")
+              .first();
+
+            const topic = mapping ? topicById.get(mapping.topicId) : null;
+            const baseParameter = baseParameters.find(
+              (item) => item?.sourceId === source.id
+            );
+            if (!baseParameter) return null;
+
+            return {
+              ...baseParameter,
+              ...(mapping ? { mappingId: mapping.id } : {}),
+              ...(topic ? {
+                topicId: topic.id,
+                topic: topic.topic,
+              } : {}),
+              jsonPath: mapping?.jsonPath ?? "",
+              valueField: mapping?.valueField ?? "",
+            };
+          })
+        );
+
+        return NextResponse.json({
+          success: true,
+          data: {
+            device: {
+              id: device.id,
+              deviceKey: device.deviceKey,
+              name: device.name,
+              deviceType: device.deviceType,
+              manufacturer: device.manufacturer ?? "",
+              model: device.model ?? "",
+              location: device.location ?? "",
+              description: device.description ?? "",
+              status: device.status,
+            },
+            connection: {
+              id: connection.id,
+              name: connection.name,
+              protocol: connection.protocol,
+              enabled: connection.enabled,
+              connectionStatus: connection.connectionStatus,
+              mqttConfig: {
+                brokerUrl: configuration.brokerHost,
+                port: configuration.brokerPort,
+                clientId: configuration.clientId ?? "",
+                protocolVersion: configuration.protocolVersion,
+                keepAliveSeconds: configuration.keepAliveSeconds,
+                cleanSession: configuration.cleanSession,
+                topic: topics?.find((topic) => topic.direction === "subscribe")?.topic ?? "",
+                qos: String(topics?.find((topic) => topic.direction === "subscribe")?.qos ?? 0),
+                useTls: configuration.tlsEnabled,
+              },
+              credentialsConfigured: Boolean(
+                await db.orm.public.ConnectionSecrets
+                  .where({ connectionId: connection.id, secretType: "authentication" })
+                  .select("id")
+                  .first()
+              ),
+            },
+            endpoints: [],
+            topics: topics ?? [],
+            parameters: mappedParameters.filter((item) => item !== null),
+          },
+        }, {
+          status: 200,
+          headers: { "Cache-Control": "no-store, max-age=0" },
+        });
+      }
+
+      if (
+        connection.protocol === "modbus_tcp" ||
+        connection.protocol === "modbus_rtu"
+      ) {
+        const configuration = await db.orm.public.ModbusConfigurations
+          .where({ connectionId: connection.id })
+          .select(
+            "transport", "host", "port", "serialPort", "baudRate",
+            "dataBits", "stopBits", "parity", "unitId",
+            "timeoutMs", "byteOrder"
+          )
+          .first();
+
+        if (!configuration) {
+          return NextResponse.json(
+            { success: false, message: "Konfigurasi Modbus tidak ditemukan." },
+            { status: 404 }
+          );
+        }
+
+        const configRow = await db.orm.public.ModbusConfigurations
+          .where({ connectionId: connection.id })
+          .select("id")
+          .first();
+
+        const registers = configRow
+          ? await db.orm.public.ModbusRegisterMappings
+              .where({ configurationId: configRow.id })
+              .select(
+                "id", "name", "functionCode", "address", "dataType",
+                "registerCount", "scale", "valueOffset",
+                "pollingIntervalMs", "enabled"
+              )
+              .all()
+          : [];
+
+        const registerById = new Map(
+          (registers ?? []).map((register) => [register.id, register])
+        );
+
+        const mappedParameters = await Promise.all(
+          (sources ?? []).map(async (source) => {
+            const parameter = parameterById.get(source.parameterId);
+            if (!parameter) return null;
+
+            const mappings = await db.orm.public.ModbusParameterMappings
+              .where({ sourceId: source.id })
+              .select("id", "registerMappingId")
+              .all();
+
+            const baseParameter = baseParameters.find(
+              (item) => item?.sourceId === source.id
+            );
+            if (!baseParameter) return [];
+
+            if (!mappings?.length) return [baseParameter];
+
+            return (mappings ?? []).map((mapping) => {
+              const register = registerById.get(mapping.registerMappingId);
+              if (!register) return null;
+
+              return {
+                ...baseParameter,
+                mappingId: mapping.id,
+                registerMappingId: register.id,
+                registerName: register.name,
+                functionCode: register.functionCode,
+                address: register.address,
+                registerDataType: register.dataType,
+                registerCount: register.registerCount,
+                scale: register.scale,
+                valueOffset: register.valueOffset,
+                pollingIntervalMs: register.pollingIntervalMs,
+              };
+            }).filter((item) => item !== null);
+          })
+        );
+
+        return NextResponse.json({
+          success: true,
+          data: {
+            device: {
+              id: device.id,
+              deviceKey: device.deviceKey,
+              name: device.name,
+              deviceType: device.deviceType,
+              manufacturer: device.manufacturer ?? "",
+              model: device.model ?? "",
+              location: device.location ?? "",
+              description: device.description ?? "",
+              status: device.status,
+            },
+            connection: {
+              id: connection.id,
+              name: connection.name,
+              protocol: connection.protocol,
+              enabled: connection.enabled,
+              connectionStatus: connection.connectionStatus,
+              modbusConfig: {
+                mode: configuration.transport,
+                host: configuration.host ?? "",
+                port: configuration.port ?? 502,
+                serialPort: configuration.serialPort ?? "",
+                baudRate: configuration.baudRate ?? 9600,
+                parity: configuration.parity ?? "none",
+                dataBits: configuration.dataBits ?? 8,
+                stopBits: configuration.stopBits ?? 1,
+                slaveId: configuration.unitId,
+                timeoutMs: configuration.timeoutMs,
+                byteOrder: configuration.byteOrder,
+              },
+            },
+            endpoints: [],
+            registers: registers ?? [],
+            parameters: mappedParameters.flat(),
+          },
+        }, {
+          status: 200,
+          headers: { "Cache-Control": "no-store, max-age=0" },
+        });
+      }
+
       return NextResponse.json(
         {
           success: false,
-          message:
-            "Wizard Edit saat ini hanya mendukung koneksi REST API.",
+          message: `Protokol ${connection.protocol} belum didukung oleh Wizard Edit.`,
         },
-        { status: 409 },
+        { status: 409 }
       );
     }
 
@@ -224,6 +544,7 @@ export async function GET(
           "code",
           "name",
           "dataType",
+          "dataCategory",
           "unit",
           "description",
           "enabled",
@@ -306,11 +627,7 @@ export async function GET(
           mapping.endpointId,
         );
 
-        if (
-          !parameter ||
-          !endpointName ||
-          endpointCategoryById.get(mapping.endpointId) !== "telemetry"
-        ) {
+        if (!parameter || !endpointName) {
           return null;
         }
 
@@ -322,6 +639,7 @@ export async function GET(
           code: parameter.code,
           name: parameter.name,
           dataType: parameter.dataType,
+          dataCategory: parameter.dataCategory ?? endpointCategoryById.get(mapping.endpointId) ?? "telemetry",
           unit: parameter.unit ?? "",
           description: parameter.description ?? "",
           enabled: parameter.enabled,
@@ -553,6 +871,7 @@ type EditParameterInput = {
   code: string;
   name: string;
   dataType: string;
+  dataCategory: "telemetry" | "device_info" | "operational" | "events";
   unit?: string;
   description?: string;
   enabled: boolean;
@@ -754,14 +1073,27 @@ function validateEditPayload(body: unknown) {
       throw new Error("PARAMETER_ENDPOINT_NOT_FOUND");
     }
 
-    if (targetEndpoint.dataCategory !== "telemetry") {
-      throw new Error("PARAMETER_ENDPOINT_NOT_TELEMETRY");
+    const allowedParameterCategories = [
+      "telemetry",
+      "device_info",
+      "operational",
+      "events",
+    ] as const;
+    const dataCategory = String(
+      item.dataCategory ?? targetEndpoint.dataCategory ?? "telemetry"
+    ).toLowerCase();
+
+    if (!allowedParameterCategories.includes(
+      dataCategory as typeof allowedParameterCategories[number]
+    )) {
+      throw new Error(`INVALID_PARAMETER_DATA_CATEGORY_${index}`);
     }
 
     return {
       code: requiredText(item.code, "PARAMETER_CODE", 100),
       name: requiredText(item.name, "PARAMETER_NAME", 120),
       dataType: requiredText(item.dataType, "PARAMETER_DATA_TYPE", 30).toLowerCase(),
+      dataCategory: dataCategory as EditParameterInput["dataCategory"],
       unit: optionalText(item.unit, 30) ?? undefined,
       description: optionalText(item.description, 2000) ?? undefined,
       enabled: item.enabled !== false,
@@ -796,6 +1128,262 @@ function validateEditPayload(body: unknown) {
   };
 }
 
+async function updateNonRestDeviceConfiguration(deviceId: string, body: JsonObject) {
+  const deviceInput = isObject(body.device) ? body.device : {};
+  const connectionInput = isObject(body.connection) ? body.connection : {};
+  const protocol = stringValue(connectionInput.protocol, stringValue(body.protocol)).toLowerCase();
+  const allowedProtocols = ["http_push", "mqtt", "modbus_tcp", "modbus_rtu"];
+  if (!allowedProtocols.includes(protocol)) throw new Error("UNSUPPORTED_EDIT_PROTOCOL");
+
+  const parametersInput = Array.isArray(body.parameters) ? body.parameters : [];
+  if (parametersInput.length > 200) throw new Error("INVALID_PARAMETERS");
+
+  const parameters = parametersInput.map((raw, index) => {
+    if (!isObject(raw)) throw new Error(`INVALID_PARAMETER_${index}`);
+    const code = requiredText(raw.code, "PARAMETER_CODE", 100);
+    const name = requiredText(raw.name, "PARAMETER_NAME", 120);
+    const dataType = requiredText(raw.dataType, "PARAMETER_DATA_TYPE", 30).toLowerCase();
+    const category = stringValue(raw.dataCategory, "telemetry").toLowerCase();
+    if (!["telemetry", "device_info", "operational", "events"].includes(category)) {
+      throw new Error(`INVALID_PARAMETER_CATEGORY_${index}`);
+    }
+    const priority = numberValue(raw.priority, 1);
+    if (!Number.isInteger(priority) || priority < 1 || priority > 1000) {
+      throw new Error(`INVALID_PARAMETER_PRIORITY_${index}`);
+    }
+    return {
+      id: validUuid(raw.id) ? raw.id : undefined,
+      code, name, dataType, dataCategory: category,
+      unit: optionalText(raw.unit, 30),
+      description: optionalText(raw.description, 2000),
+      enabled: raw.enabled !== false,
+      externalKey: optionalText(raw.externalKey, 255) ?? code,
+      priority,
+      isPrimary: raw.isPrimary === true,
+      sourceEnabled: raw.sourceEnabled !== false,
+      topicId: validUuid(raw.topicId) ? raw.topicId : undefined,
+      topic: optionalText(raw.topic, 65535),
+      jsonPath: optionalText(raw.jsonPath, 500),
+      valueField: optionalText(raw.valueField, 255),
+      registerMappingId: validUuid(raw.registerMappingId) ? raw.registerMappingId : undefined,
+      registerName: optionalText(raw.registerName, 120),
+    };
+  });
+  const codes = parameters.map((p) => p.code.toLowerCase());
+  if (new Set(codes).size !== codes.length) throw new Error("DUPLICATE_PARAMETER_CODE");
+
+  return db.transaction(async (tx) => {
+    const connection = await tx.orm.public.DeviceConnections
+      .where({ deviceId, enabled: true, deletedAt: null, protocol })
+      .select("id", "name")
+      .first();
+    if (!connection) throw new Error("DEVICE_CONNECTION_NOT_FOUND");
+
+    const deviceUpdate: Record<string, unknown> = { updatedAt: new Date() };
+    for (const key of ["name", "deviceType", "manufacturer", "model", "location", "description"] as const) {
+      if (typeof deviceInput[key] === "string") deviceUpdate[key] = deviceInput[key].trim();
+    }
+    if (Object.keys(deviceUpdate).length > 1) {
+      await tx.orm.public.Devices.where({ id: deviceId }).update(deviceUpdate);
+    }
+    if (typeof connectionInput.name === "string" && connectionInput.name.trim()) {
+      await tx.orm.public.DeviceConnections.where({ id: connection.id }).update({
+        name: connectionInput.name.trim(), updatedAt: new Date(),
+      });
+    }
+
+    let mqttConfigurationId: string | undefined;
+    let modbusConfigurationId: string | undefined;
+    let mqttTopics: Array<{ id: string; topic: string; direction: string }> = [];
+    let modbusRegisters: Array<{ id: string; name: string }> = [];
+
+    if (protocol === "http_push") {
+      const push = isObject(connectionInput.pushConfig) ? connectionInput.pushConfig :
+        (isObject(body.pushConfig) ? body.pushConfig : {});
+      const intervalMs = numberValue(push.intervalMs, 5000);
+      const transport = stringValue(push.transport, "https");
+      const authMethod = stringValue(push.authMethod, "bearer");
+      if (!Number.isInteger(intervalMs) || intervalMs < 1000 || intervalMs > 86400000) throw new Error("INVALID_PUSH_INTERVAL");
+      if (!["http", "https"].includes(transport)) throw new Error("INVALID_PUSH_TRANSPORT");
+      if (!["bearer", "api_key", "none"].includes(authMethod)) throw new Error("INVALID_PUSH_AUTH_METHOD");
+      const old = await tx.orm.public.RestPushConfigurations.where({ connectionId: connection.id }).select("id").first();
+      const values = { sendIntervalMs: intervalMs, transport, authHeader: authMethod, updatedAt: new Date() };
+      if (old) await tx.orm.public.RestPushConfigurations.where({ id: old.id }).update(values);
+      else await tx.orm.public.RestPushConfigurations.create({ connectionId: connection.id, ...values });
+      // The existing REST Push API key is deliberately not read, replaced, or deleted.
+    }
+
+    if (protocol === "mqtt") {
+      const mqtt = isObject(connectionInput.mqttConfig) ? connectionInput.mqttConfig :
+        (isObject(body.mqttConfig) ? body.mqttConfig : {});
+      const brokerUrl = requiredText(mqtt.brokerUrl, "MQTT_BROKER_URL", 2048);
+      let parsedBroker: URL;
+      try { parsedBroker = new URL(brokerUrl); } catch { throw new Error("INVALID_MQTT_BROKER_URL"); }
+      if (!["mqtt:", "mqtts:", "ws:", "wss:"].includes(parsedBroker.protocol)) throw new Error("INVALID_MQTT_BROKER_URL");
+      const brokerPort = numberValue(mqtt.port, parsedBroker.port ? Number(parsedBroker.port) : 1883);
+      if (!Number.isInteger(brokerPort) || brokerPort < 1 || brokerPort > 65535) throw new Error("INVALID_MQTT_PORT");
+      const old = await tx.orm.public.MqttConfigurations.where({ connectionId: connection.id }).select("id").first();
+      const configValues = {
+        brokerHost: brokerUrl, brokerPort,
+        clientId: optionalText(mqtt.clientId, 255),
+        tlsEnabled: mqtt.useTls === true || parsedBroker.protocol === "mqtts:" || parsedBroker.protocol === "wss:",
+        updatedAt: new Date(),
+      };
+      let config;
+      if (old) {
+        await tx.orm.public.MqttConfigurations.where({ id: old.id }).update(configValues);
+        config = old;
+      } else {
+        config = await tx.orm.public.MqttConfigurations.create({ connectionId: connection.id, ...configValues });
+      }
+      mqttConfigurationId = config.id;
+      mqttTopics = await tx.orm.public.MqttTopics.where({ configurationId: mqttConfigurationId })
+        .select("id", "topic", "direction").all() ?? [];
+
+      const submittedTopics = Array.isArray(body.topics) ? body.topics : [];
+      const topicInputs = submittedTopics.length ? submittedTopics :
+        (typeof mqtt.topic === "string" && mqtt.topic.trim() ? [{ topic: mqtt.topic, direction: "subscribe", qos: mqtt.qos }] : []);
+      for (const rawTopic of topicInputs) {
+        if (!isObject(rawTopic)) continue;
+        const topic = requiredText(rawTopic.topic, "MQTT_TOPIC", 65535);
+        const direction = stringValue(rawTopic.direction, "subscribe").toLowerCase();
+        const qos = numberValue(rawTopic.qos, 0);
+        if (!["subscribe", "publish"].includes(direction) || !Number.isInteger(qos) || qos < 0 || qos > 2) throw new Error("INVALID_MQTT_TOPIC");
+        const existing = mqttTopics.find((item) => item.topic === topic && item.direction === direction);
+        if (!existing) {
+          const created = await tx.orm.public.MqttTopics.create({
+            configurationId: mqttConfigurationId, topic, direction, qos,
+            payloadFormat: "json", enabled: rawTopic.enabled !== false,
+          });
+          mqttTopics.push({ id: created.id, topic, direction });
+        } else {
+          await tx.orm.public.MqttTopics.where({ id: existing.id }).update({ qos, enabled: rawTopic.enabled !== false });
+        }
+      }
+
+      const username = typeof mqtt.username === "string" ? mqtt.username : "";
+      const password = typeof mqtt.password === "string" ? mqtt.password : "";
+      if (username || password) {
+        const encrypted = encryptConnectionSecret(JSON.stringify({ username, password }));
+        const oldSecret = await tx.orm.public.ConnectionSecrets.where({ connectionId: connection.id, secretType: "authentication" }).select("id").first();
+        const secretValues = { ciphertext: encrypted.ciphertext, nonce: encrypted.nonce, authenticationTag: encrypted.authenticationTag, keyVersion: encrypted.keyVersion, updatedAt: new Date() };
+        if (oldSecret) await tx.orm.public.ConnectionSecrets.where({ id: oldSecret.id }).update(secretValues);
+        else await tx.orm.public.ConnectionSecrets.create({ connectionId: connection.id, secretType: "authentication", ...secretValues });
+      }
+    }
+
+    if (protocol === "modbus_tcp" || protocol === "modbus_rtu") {
+      const modbus = isObject(connectionInput.modbusConfig) ? connectionInput.modbusConfig :
+        (isObject(body.modbusConfig) ? body.modbusConfig : {});
+      const transport = protocol === "modbus_tcp" ? "tcp" : "rtu";
+      const old = await tx.orm.public.ModbusConfigurations.where({ connectionId: connection.id }).select("id").first();
+      const values = {
+        transport,
+        host: transport === "tcp" ? optionalText(modbus.host, 255) : null,
+        port: transport === "tcp" ? numberValue(modbus.port, 502) : null,
+        serialPort: transport === "rtu" ? optionalText(modbus.serialPort, 255) : null,
+        baudRate: transport === "rtu" ? numberValue(modbus.baudRate, 9600) : null,
+        dataBits: transport === "rtu" ? numberValue(modbus.dataBits, 8) : null,
+        stopBits: transport === "rtu" ? numberValue(modbus.stopBits, 1) : null,
+        parity: transport === "rtu" ? stringValue(modbus.parity, "none") : null,
+        unitId: numberValue(modbus.slaveId, 1),
+        timeoutMs: numberValue(modbus.timeoutMs, 3000),
+        updatedAt: new Date(),
+      };
+      if (transport === "tcp" && !values.host) throw new Error("INVALID_MODBUS_HOST");
+      if (transport === "rtu" && !values.serialPort) throw new Error("INVALID_MODBUS_SERIAL_PORT");
+      if (!Number.isInteger(values.unitId) || values.unitId < 0 || values.unitId > 255 || !Number.isInteger(values.timeoutMs) || values.timeoutMs < 100 || values.timeoutMs > 120000) throw new Error("INVALID_MODBUS_SETTINGS");
+      let config;
+      if (old) {
+        await tx.orm.public.ModbusConfigurations.where({ id: old.id }).update(values);
+        config = old;
+      } else {
+        config = await tx.orm.public.ModbusConfigurations.create({ connectionId: connection.id, ...values });
+      }
+      modbusConfigurationId = config.id;
+      modbusRegisters = await tx.orm.public.ModbusRegisterMappings.where({ configurationId: modbusConfigurationId }).select("id", "name").all() ?? [];
+
+      // Register rows are updated/created only when explicitly supplied. Omitted rows remain untouched.
+      if (Array.isArray(body.registers)) {
+        for (const rawRegister of body.registers) {
+          if (!isObject(rawRegister)) throw new Error("INVALID_MODBUS_REGISTER");
+          const name = requiredText(rawRegister.name, "MODBUS_REGISTER_NAME", 120);
+          const functionCode = numberValue(rawRegister.functionCode, 3);
+          const address = numberValue(rawRegister.address, -1);
+          const registerCount = numberValue(rawRegister.registerCount, 1);
+          const pollingIntervalMs = numberValue(rawRegister.pollingIntervalMs, 5000);
+          if (![1, 2, 3, 4, 5, 6, 15, 16].includes(functionCode) || !Number.isInteger(address) || address < 0 || address > 65535 || !Number.isInteger(registerCount) || registerCount < 1 || registerCount > 125 || !Number.isInteger(pollingIntervalMs) || pollingIntervalMs < 250 || pollingIntervalMs > 86400000) throw new Error("INVALID_MODBUS_REGISTER");
+          const registerValues = {
+            name, functionCode, address,
+            dataType: requiredText(rawRegister.dataType, "MODBUS_REGISTER_DATA_TYPE", 30),
+            registerCount,
+            scale: numberValue(rawRegister.scale, 1),
+            valueOffset: numberValue(rawRegister.valueOffset, 0),
+            pollingIntervalMs,
+            enabled: rawRegister.enabled !== false,
+          };
+          const existing = validUuid(rawRegister.id) ? modbusRegisters.find((item) => item.id === rawRegister.id) : modbusRegisters.find((item) => item.name === name);
+          if (existing) {
+            await tx.orm.public.ModbusRegisterMappings.where({ id: existing.id, configurationId: modbusConfigurationId }).update(registerValues);
+          } else {
+            const created = await tx.orm.public.ModbusRegisterMappings.create({ configurationId: modbusConfigurationId, ...registerValues });
+            modbusRegisters.push({ id: created.id, name });
+          }
+        }
+      }
+    }
+
+    const allParameters = await tx.orm.public.DeviceParameters.where({ deviceId }).select("id", "code").all() ?? [];
+    const allSources = await tx.orm.public.DeviceParameterSources.where({ connectionId: connection.id }).select("id", "parameterId").all() ?? [];
+    let savedCount = 0;
+
+    for (const parameter of parameters) {
+      let saved = allParameters.find((item) => item.code.toLowerCase() === parameter.code.toLowerCase());
+      const parameterValues = {
+        code: parameter.code, name: parameter.name, dataType: parameter.dataType,
+        dataCategory: parameter.dataCategory, unit: parameter.unit,
+        description: parameter.description, enabled: parameter.enabled, updatedAt: new Date(),
+      };
+      if (saved) await tx.orm.public.DeviceParameters.where({ id: saved.id, deviceId }).update(parameterValues);
+      else saved = await tx.orm.public.DeviceParameters.create({ deviceId, ...parameterValues });
+
+      let source = allSources.find((item) => item.parameterId === saved!.id);
+      const sourceValues = {
+        sourceType: protocol, externalKey: parameter.externalKey,
+        priority: parameter.priority, isPrimary: parameter.isPrimary,
+        enabled: parameter.sourceEnabled,
+      };
+      if (source) await tx.orm.public.DeviceParameterSources.where({ id: source.id }).update(sourceValues);
+      else source = await tx.orm.public.DeviceParameterSources.create({ parameterId: saved.id, connectionId: connection.id, ...sourceValues });
+
+      if (protocol === "mqtt") {
+        const targetTopic = parameter.topicId
+          ? mqttTopics.find((item) => item.id === parameter.topicId)
+          : mqttTopics.find((item) => item.topic === parameter.topic && item.direction === "subscribe");
+        if (targetTopic) {
+          const oldMapping = await tx.orm.public.MqttParameterMappings.where({ sourceId: source.id }).select("id").first();
+          const mappingValues = { topicId: targetTopic.id, jsonPath: parameter.jsonPath, valueField: parameter.valueField };
+          if (oldMapping) await tx.orm.public.MqttParameterMappings.where({ id: oldMapping.id }).update(mappingValues);
+          else await tx.orm.public.MqttParameterMappings.create({ sourceId: source.id, ...mappingValues });
+        }
+      }
+      if (protocol === "modbus_tcp" || protocol === "modbus_rtu") {
+        const targetRegister = parameter.registerMappingId
+          ? modbusRegisters.find((item) => item.id === parameter.registerMappingId)
+          : modbusRegisters.find((item) => item.name === parameter.registerName);
+        if (targetRegister) {
+          const oldMapping = await tx.orm.public.ModbusParameterMappings.where({ sourceId: source.id }).select("id").first();
+          if (!oldMapping) await tx.orm.public.ModbusParameterMappings.create({ sourceId: source.id, registerMappingId: targetRegister.id });
+          else await tx.orm.public.ModbusParameterMappings.where({ id: oldMapping.id }).update({ registerMappingId: targetRegister.id });
+        }
+      }
+      savedCount += 1;
+    }
+
+    return { protocol, parameterCount: savedCount };
+  });
+}
+
 export async function PUT(
   request: NextRequest,
   context: { params: Promise<{ deviceId: string }> },
@@ -812,6 +1400,18 @@ export async function PUT(
     }
 
     const body: unknown = await request.json();
+    if (isObject(body)) {
+      const connection = isObject(body.connection) ? body.connection : {};
+      const protocol = stringValue(connection.protocol, stringValue(body.protocol)).toLowerCase();
+      if (["http_push", "mqtt", "modbus_tcp", "modbus_rtu"].includes(protocol)) {
+        const result = await updateNonRestDeviceConfiguration(deviceId, body);
+        return NextResponse.json({
+          success: true,
+          message: "Konfigurasi perangkat berhasil diperbarui.",
+          data: result,
+        });
+      }
+    }
     const input = validateEditPayload(body);
 
     const result = await db.transaction(async (tx) => {
@@ -889,13 +1489,8 @@ export async function PUT(
         submittedEndpointIds.add(saved.id);
       }
 
-      for (const oldEndpoint of existingEndpoints ?? []) {
-        if (!submittedEndpointIds.has(oldEndpoint.id)) {
-          await tx.orm.public.RestApiEndpoints
-            .where({ id: oldEndpoint.id })
-            .update({ enabled: false, updatedAt: new Date() });
-        }
-      }
+      // Data endpoint yang tidak dikirim dipertahankan.
+      // Nonaktifkan endpoint secara eksplisit melalui field enabled.
 
       await tx.orm.public.RestApiConfigurations
         .where({ id: configuration.id })
@@ -972,6 +1567,7 @@ export async function PUT(
               code: parameter.code,
               name: parameter.name,
               dataType: parameter.dataType,
+              dataCategory: parameter.dataCategory,
               unit: parameter.unit ?? null,
               description: parameter.description ?? null,
               enabled: parameter.enabled,
@@ -983,6 +1579,7 @@ export async function PUT(
             code: parameter.code,
             name: parameter.name,
             dataType: parameter.dataType,
+            dataCategory: parameter.dataCategory,
             unit: parameter.unit ?? null,
             description: parameter.description ?? null,
             enabled: parameter.enabled,
@@ -1050,29 +1647,8 @@ export async function PUT(
         }
       }
 
-      for (const source of allSources ?? []) {
-        const parameter = allParameters?.find(p => p.id === source.parameterId);
-        if (!parameter || submittedCodes.has(parameter.code.toLowerCase())) continue;
-
-        await tx.orm.public.DeviceParameterSources
-          .where({ id: source.id })
-          .update({ enabled: false });
-
-        const relatedSources = await tx.orm.public.DeviceParameterSources
-          .where({ parameterId: source.parameterId })
-          .select("id", "enabled")
-          .all();
-
-        const hasOtherEnabledSource = (relatedSources ?? []).some(
-          s => s.id !== source.id && s.enabled
-        );
-
-        if (!hasOtherEnabledSource) {
-          await tx.orm.public.DeviceParameters
-            .where({ id: source.parameterId, deviceId })
-            .update({ enabled: false, updatedAt: new Date() });
-        }
-      }
+      // Data parameter/source yang tidak dikirim dipertahankan.
+      // Nonaktifkan source secara eksplisit melalui sourceEnabled.
 
       return {
         endpointCount: input.connection.endpoints.length,

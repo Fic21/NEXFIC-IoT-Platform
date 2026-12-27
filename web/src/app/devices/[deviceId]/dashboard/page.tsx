@@ -296,6 +296,7 @@ export default function DeviceDashboardPage() {
 
       return {
         ...endpoint,
+        isRestPush: false,
         parameters: endpointParameters,
       };
     });
@@ -304,21 +305,35 @@ export default function DeviceDashboardPage() {
       (parameter) => !assignedIds.has(parameter.id),
     );
 
-    if (unassigned.length > 0) {
+    const categories = [
+      "telemetry",
+      "device_info",
+      "operational",
+      "events",
+    ] as const;
+
+    for (const category of categories) {
+      const categoryParameters = unassigned.filter(
+        (parameter) => parameter.dataCategory === category,
+      );
+
+      if (categoryParameters.length === 0) continue;
+
       groups.push({
-        connectionId: "unassigned",
-        endpointId: "unassigned",
-        name: "Other Parameters",
-        method: "-",
-        path: "Belum terhubung ke endpoint",
+        connectionId: "rest-push",
+        endpointId: `rest-push-${category}`,
+        name: "REST Push Parameters",
+        method: "PUSH",
+        path: "Nilai parameter dari REST Push",
         pollingIntervalMs: 0,
-        parameterIds: unassigned.map((parameter) => parameter.id),
-        dataCategory: "telemetry",
+        parameterIds: categoryParameters.map((parameter) => parameter.id),
+        dataCategory: category,
         fieldMappings: [],
         payload: null,
         collectedAt: null,
         events: [],
-        parameters: unassigned,
+        parameters: categoryParameters,
+        isRestPush: true,
       });
     }
 
@@ -570,14 +585,19 @@ export default function DeviceDashboardPage() {
                               <div>
                               <h4 className="font-semibold text-slate-800">{group.name}</h4>
                               <p className="mt-1 break-all text-xs text-slate-500">
-                                <span className="mr-2 font-bold">{group.method}</span>{group.path}
+                                <span className="mr-2 font-bold">
+                                  {group.isRestPush ? "REST Push" : group.method}
+                                </span>
+                                {group.isRestPush ? "Mapped parameter states" : group.path}
                               </p>
                               </div>
                             </div>
                             <div className="flex items-center gap-3">
-                              <span className="text-xs text-slate-500">
-                                Polling: {formatInterval(group.pollingIntervalMs)}
-                              </span>
+                              {!group.isRestPush && (
+                                <span className="text-xs text-slate-500">
+                                  Polling: {formatInterval(group.pollingIntervalMs)}
+                                </span>
+                              )}
                               {isEditMode && category.key === "device_info" && (
                                 <select
                                   value={endpointDisplayModes[group.endpointId] || "auto"}
@@ -650,6 +670,22 @@ export default function DeviceDashboardPage() {
                                 )}
                               </div>
                             ) : category.key === "events" ? (
+                              group.isRestPush ? (
+                                <section>
+                                  <h5 className="mb-3 text-sm font-bold text-slate-800">
+                                    Current Status
+                                  </h5>
+                                  <ParameterGrid
+                                    parameters={group.parameters}
+                                    selectedParameterId={selectedParameterId}
+                                    onSelect={setSelectedParameterId}
+                                  />
+                                  <p className="mt-3 text-xs text-slate-500">
+                                    Menampilkan nilai status terkini dari parameter REST Push.
+                                    Riwayat event tidak tersedia dari pemetaan parameter ini.
+                                  </p>
+                                </section>
+                              ) : (
                               <div className="space-y-5">
                                 <section>
                                   <h5 className="mb-3 text-sm font-bold text-slate-800">Alarm Status</h5>
@@ -697,6 +733,13 @@ export default function DeviceDashboardPage() {
                                   )}
                                 </section>
                               </div>
+                              )
+                            ) : group.isRestPush ? (
+                              <ParameterGrid
+                                parameters={group.parameters}
+                                selectedParameterId={selectedParameterId}
+                                onSelect={setSelectedParameterId}
+                              />
                             ) : group.payload !== null ? (
                               <EndpointDisplayView
                                 value={group.payload}

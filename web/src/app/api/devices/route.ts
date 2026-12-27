@@ -46,6 +46,7 @@ type ParameterInput = {
   code: string;
   name: string;
   dataType: string;
+  dataCategory?: "telemetry" | "device_info" | "operational" | "events";
   unit?: string;
   description?: string;
   endpointName: string;
@@ -525,6 +526,25 @@ function validateParameter(
     throw new Error(`INVALID_PARAMETER_DATA_TYPE_${index}`);
   }
 
+  const allowedParameterCategories = [
+    "telemetry",
+    "device_info",
+    "operational",
+    "events",
+  ] as const;
+  const dataCategory = input.dataCategory === undefined
+    ? undefined
+    : String(input.dataCategory).toLowerCase();
+
+  if (
+    dataCategory !== undefined &&
+    !allowedParameterCategories.includes(
+      dataCategory as typeof allowedParameterCategories[number]
+    )
+  ) {
+    throw new Error(`INVALID_PARAMETER_DATA_CATEGORY_${index}`);
+  }
+
   const priority = input.priority ?? 1;
 
   if (
@@ -547,6 +567,7 @@ function validateParameter(
       120
     ),
     dataType,
+    dataCategory: dataCategory as ParameterInput["dataCategory"],
     unit: optionalString(
       input.unit,
       "parameter_unit",
@@ -679,8 +700,8 @@ function validatePayload(body: unknown): CreateDeviceInput {
       throw new Error("PARAMETER_ENDPOINT_NOT_FOUND");
     }
 
-    if (targetEndpoint.dataCategory !== "telemetry") {
-      throw new Error("PARAMETER_ENDPOINT_NOT_TELEMETRY");
+    if (!parameter.dataCategory) {
+      parameter.dataCategory = targetEndpoint.dataCategory;
     }
   }
 
@@ -795,6 +816,16 @@ async function createHttpPushDevice(
     throw new Error("INVALID_PUSH_INTERVAL");
   }
 
+  const transport = String(pushConfig.transport ?? "https").toLowerCase();
+  if (!["http", "https"].includes(transport)) {
+    throw new Error("INVALID_PUSH_TRANSPORT");
+  }
+
+  const authHeader = String(pushConfig.authMethod ?? "bearer").toLowerCase();
+  if (!["bearer", "api_key"].includes(authHeader)) {
+    throw new Error("INVALID_PUSH_AUTH_METHOD");
+  }
+
   const rawParameters = rawBody.parameters ?? [];
 
   if (!Array.isArray(rawParameters) || rawParameters.length > 200) {
@@ -814,6 +845,16 @@ async function createHttpPushDevice(
 
     if (!DATA_TYPES.includes(dataType)) {
       throw new Error(`INVALID_PARAMETER_DATA_TYPE_${index}`);
+    }
+
+    const dataCategory = requiredString(
+      item.dataCategory ?? "telemetry",
+      "parameter_data_category",
+      30
+    ).toLowerCase();
+
+    if (!["telemetry", "device_info", "operational", "events"].includes(dataCategory)) {
+      throw new Error(`INVALID_PARAMETER_DATA_CATEGORY_${index}`);
     }
 
     const priority = item.priority ?? 1;
@@ -838,6 +879,7 @@ async function createHttpPushDevice(
         120
       ),
       dataType,
+      dataCategory,
       unit: optionalString(item.unit, "parameter_unit", 30),
       description: optionalString(
         item.description,
@@ -917,6 +959,13 @@ async function createHttpPushDevice(
       retryCount: 0,
     });
 
+    await tx.orm.public.RestPushConfigurations.create({
+      connectionId: connection.id,
+      sendIntervalMs: Number(intervalMs),
+      transport,
+      authHeader,
+    });
+
     await tx.orm.public.ConnectionSecrets.create({
       connectionId: connection.id,
       secretType: "rest_push_api_key",
@@ -933,6 +982,7 @@ async function createHttpPushDevice(
           code: parameter.code,
           name: parameter.name,
           dataType: parameter.dataType,
+          dataCategory: parameter.dataCategory,
           unit: parameter.unit,
           description: parameter.description,
           enabled: true,
@@ -1126,6 +1176,7 @@ export async function POST(request: NextRequest) {
             code: parameter.code,
             name: parameter.name,
             dataType: parameter.dataType,
+            dataCategory: parameter.dataCategory ?? "telemetry",
             unit: parameter.unit,
             description: parameter.description,
             enabled: true,

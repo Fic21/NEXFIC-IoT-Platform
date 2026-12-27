@@ -1,0 +1,429 @@
+[
+  {
+    "id": "table.dashboard_layouts",
+    "label": "Create table \"dashboard_layouts\"",
+    "summary": "Creates table \"dashboard_layouts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "dashboard_layouts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"dashboard_layouts\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"dashboard_layouts\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"dashboard_layouts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"dashboard_layouts\"",
+        "sql": "CREATE TABLE \"public\".\"dashboard_layouts\" (\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"device_id\" uuid NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"layout_config\" json NOT NULL,\n  \"name\" character varying(120) DEFAULT 'Default' NOT NULL,\n  \"updated_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"dashboard_layouts\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"dashboard_layouts\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"dashboard_layouts\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.device_parameters.data_category",
+    "label": "Add column \"data_category\" to \"device_parameters\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "data_category",
+        "table": "device_parameters"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"data_category\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "device_parameters",
+          "data_category"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"data_category\" on \"device_parameters\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"data_category\"",
+        "sql": "ALTER TABLE \"public\".\"device_parameters\" ADD COLUMN \"data_category\" character varying(30) DEFAULT 'telemetry' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"data_category\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "device_parameters",
+          "data_category"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"data_category\" on \"device_parameters\""
+        }
+      },
+      {
+        "description": "verify column \"data_category\" has type \"character varying(30)\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "device_parameters",
+          "data_category",
+          "character varying(30)"
+        ]
+      },
+      {
+        "description": "verify column \"data_category\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "device_parameters",
+          "data_category",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.rest_api_endpoints.field_mappings",
+    "label": "Add column \"field_mappings\" to \"rest_api_endpoints\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "field_mappings",
+        "table": "rest_api_endpoints"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"field_mappings\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "rest_api_endpoints",
+          "field_mappings"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"field_mappings\" on \"rest_api_endpoints\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"field_mappings\"",
+        "sql": "ALTER TABLE \"public\".\"rest_api_endpoints\" ADD COLUMN \"field_mappings\" json"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"field_mappings\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "rest_api_endpoints",
+          "field_mappings"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"field_mappings\" on \"rest_api_endpoints\""
+        }
+      },
+      {
+        "description": "verify column \"field_mappings\" has type \"json\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "rest_api_endpoints",
+          "field_mappings",
+          "json"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.dashboard_layouts.dashboard_layouts_user_device_key",
+    "label": "Add unique constraint on \"dashboard_layouts\" (user_id, device_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "dashboard_layouts_user_device_key",
+        "table": "dashboard_layouts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"dashboard_layouts_user_device_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "dashboard_layouts_user_device_key",
+          "public",
+          "\"public\".\"dashboard_layouts\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"dashboard_layouts_user_device_key\" on \"dashboard_layouts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"dashboard_layouts_user_device_key\"",
+        "sql": "ALTER TABLE \"public\".\"dashboard_layouts\" ADD CONSTRAINT \"dashboard_layouts_user_device_key\" UNIQUE (\"user_id\", \"device_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"dashboard_layouts_user_device_key\" exists on (user_id, device_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "dashboard_layouts_user_device_key",
+          "public",
+          "\"public\".\"dashboard_layouts\"",
+          "u",
+          "[\"user_id\",\"device_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.dashboard_layouts.dashboard_layouts_device_id_idx",
+    "label": "Create index \"dashboard_layouts_device_id_idx\" on \"dashboard_layouts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "dashboard_layouts_device_id_idx",
+        "table": "dashboard_layouts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"dashboard_layouts_device_id_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"dashboard_layouts_device_id_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"dashboard_layouts_device_id_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"dashboard_layouts_device_id_idx\"",
+        "sql": "CREATE INDEX \"dashboard_layouts_device_id_idx\" ON \"public\".\"dashboard_layouts\" (\"device_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"dashboard_layouts_device_id_idx\" exists on \"dashboard_layouts\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"dashboard_layouts_device_id_idx\"",
+          "i",
+          "I",
+          "\"public\".\"dashboard_layouts\"",
+          "btree",
+          "[\"device_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.dashboard_layouts.dashboard_layouts_user_id_idx_6c952402",
+    "label": "Create index \"dashboard_layouts_user_id_idx_6c952402\" on \"dashboard_layouts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "dashboard_layouts_user_id_idx_6c952402",
+        "table": "dashboard_layouts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"dashboard_layouts_user_id_idx_6c952402\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"dashboard_layouts_user_id_idx_6c952402\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"dashboard_layouts_user_id_idx_6c952402\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"dashboard_layouts_user_id_idx_6c952402\"",
+        "sql": "CREATE INDEX \"dashboard_layouts_user_id_idx_6c952402\" ON \"public\".\"dashboard_layouts\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"dashboard_layouts_user_id_idx_6c952402\" exists on \"dashboard_layouts\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"dashboard_layouts_user_id_idx_6c952402\"",
+          "i",
+          "I",
+          "\"public\".\"dashboard_layouts\"",
+          "btree",
+          "[\"user_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.dashboard_layouts.dashboard_layouts_user_id_fkey",
+    "label": "Add foreign key \"dashboard_layouts_user_id_fkey\" on \"dashboard_layouts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "dashboard_layouts_user_id_fkey",
+        "table": "dashboard_layouts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"dashboard_layouts_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "dashboard_layouts_user_id_fkey",
+          "public",
+          "\"public\".\"dashboard_layouts\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"dashboard_layouts_user_id_fkey\" on \"dashboard_layouts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"dashboard_layouts_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"dashboard_layouts\"\nADD CONSTRAINT \"dashboard_layouts_user_id_fkey\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"dashboard_layouts_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "dashboard_layouts_user_id_fkey",
+          "public",
+          "\"public\".\"dashboard_layouts\"",
+          "f",
+          "[\"user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.dashboard_layouts.dashboard_layouts_device_id_fkey",
+    "label": "Add foreign key \"dashboard_layouts_device_id_fkey\" on \"dashboard_layouts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "dashboard_layouts_device_id_fkey",
+        "table": "dashboard_layouts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"dashboard_layouts_device_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "dashboard_layouts_device_id_fkey",
+          "public",
+          "\"public\".\"dashboard_layouts\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"dashboard_layouts_device_id_fkey\" on \"dashboard_layouts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"dashboard_layouts_device_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"dashboard_layouts\"\nADD CONSTRAINT \"dashboard_layouts_device_id_fkey\"\nFOREIGN KEY (\"device_id\")\nREFERENCES \"public\".\"devices\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"dashboard_layouts_device_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "dashboard_layouts_device_id_fkey",
+          "public",
+          "\"public\".\"dashboard_layouts\"",
+          "f",
+          "[\"device_id\"]",
+          "\"public\".\"devices\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]
